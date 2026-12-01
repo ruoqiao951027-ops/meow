@@ -4,6 +4,7 @@ import { DOG } from './historyDogData.js'
 import { BIRTHS, CHECKUPS, DISEASES, INJURIES, MEDS, OTHERS, SPAY, VACCINES, VISITS } from './historyCatData.js'
 import { VoiceButton } from '../VoiceInput.jsx'
 import Disclaimer from '../Disclaimer.jsx'
+import { consumeSwipeDir, useSwipePet } from '../useSwipePet.js'
 import { parseDisease, parseInjury, parseMed, parseOther, parseVaccine, parseVisit } from '../voiceParse.js'
 import './History.css'
 
@@ -928,6 +929,8 @@ function PetSwitch({ petIdx, onSwitchPet }) {
 
 function HistoryPage({ petIdx, onSwitchPet }) {
   const pet = usePet()
+  const swipe = useSwipePet(petIdx, onSwitchPet)
+  const [enterDir] = useState(consumeSwipeDir)
   const now = new Date()
   const [view, setView] = useState({ y: now.getFullYear(), m: now.getMonth() })
   const [selected, setSelected] = useState(null) // 一進頁面不預先展開任何日期
@@ -996,7 +999,7 @@ function HistoryPage({ petIdx, onSwitchPet }) {
   const selDay = selected && selected.startsWith(`${y}-${pad(m + 1)}`) ? Number(selected.slice(8)) : null
 
   return (
-    <div className="history">
+    <div className={`history ${enterDir ? `swipe-in-${enterDir}` : ''}`} {...swipe}>
       <div className="h-blobs" aria-hidden="true">
         <svg className="h-blob coral" viewBox="0 0 200 160"><path d="M0 0h200c-6 40-40 52-78 58-44 7-58 44-82 86C28 162 10 160 0 156z" /></svg>
         <svg className="h-blob yellow" viewBox="0 0 200 140"><path d="M0 0h200v128c-30 18-62 0-80-24C98 76 60 70 30 44 12 28 2 14 0 0z" /></svg>
