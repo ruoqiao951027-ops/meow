@@ -10,14 +10,14 @@
   --rose: #e48a96;
   --line: #eadfd8;
   --muted: #b9abab;
-  --tabbar: 64px;
+  --tabbar: 78px;
 
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  margin: -20px -16px -80px; /* 抵銷 .content 的內距，整頁自己控制高度 */
+  margin: -20px -16px calc(-1 * var(--content-pb)); /* 抵銷 .content 的內距，整頁自己控制高度 */
   padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom));
   background: #fffdfb;
   color: var(--ink);
