@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { PETS, historyKey, useCurrentPet } from '../petStore.js'
 import { DOG } from './historyDogData.js'
 import { BIRTHS, CHECKUPS, DISEASES, INJURIES, MEDS, OTHERS, SPAY, VACCINES, VISITS } from './historyCatData.js'
@@ -23,14 +23,9 @@ const ICONS = ['💉', '🩺', '💊', '✨', '🩹', '🛁', '✂️', '📌']
 const pad = (n) => String(n).padStart(2, '0')
 const keyOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`
 
-// 假資料：以「本月」為準產生幾筆預定事項與日記
-function seedData(pet) {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = now.getMonth()
-  const k = (d) => keyOf(y, m, d)
-  if (pet.species === 'dog') return DOG.calendar(k)
-  return {
+// 假資料：貓的兩種月份樣板（狗的在 historyDogData.js）；12 月用冬天／聖誕版，其他月份用一般版
+const CAT_CALENDAR = {
+  normal: (k) => ({
     [k(2)]: {
       events: [{ time: '14:30', icon: '💉', title: '要打狂犬病疫苗。' }],
       diary: '今天超乖，不知道吃錯什麼藥。\n結果一回家就一直暗示要吃肉泥......',
@@ -39,25 +34,76 @@ function seedData(pet) {
     [k(7)]: { diary: '下午一直趴在窗邊曬太陽，叫她都不理我。' },
     [k(9)]: { diary: '早上吐了一次毛球，之後精神都還不錯。' },
     [k(13)]: { events: [{ time: '20:00', icon: '💊', title: '餵體內外驅蟲藥' }] },
-    [k(14)]: {
-      events: [{ time: '', icon: '✨', title: `${pet.name} 生日！` }],
-      diary: '六歲生日快樂！吃了一整份貓咪蛋糕，還想要。',
-    },
     [k(15)]: { diary: '新的逗貓棒大成功，玩到氣喘吁吁。' },
     [k(17)]: { events: [{ time: '19:00', icon: '🩹', title: '傷口換藥' }], diary: '換藥時有點抗拒，用零食收買成功。' },
     [k(18)]: { diary: '今天食慾很好，三餐都吃光光。' },
     [k(20)]: { events: [{ time: '15:00', icon: '🛁', title: '美容洗澡' }] },
     [k(25)]: { events: [{ time: '11:00', icon: '✂️', title: '剪指甲' }] },
-  }
+  }),
+  winter: (k) => ({
+    [k(3)]: { diary: '天氣變冷，整天窩在電暖器旁邊不想動。' },
+    [k(6)]: { diary: '新買的貓抓板很受歡迎，一直在上面磨爪。' },
+    [k(9)]: { events: [{ time: '10:00', icon: '🩺', title: '回診：驗血＋驗尿' }], diary: '最近喝水變多、體重有點掉，帶去給醫生看看。' },
+    [k(13)]: { events: [{ time: '20:00', icon: '💊', title: '餵體內外驅蟲藥' }] },
+    [k(16)]: { diary: '把紙箱鋪上毛毯，她馬上進去睡了一整個下午。' },
+    [k(18)]: { events: [{ time: '19:30', icon: '📌', title: '看驗血報告' }] },
+    [k(20)]: { events: [{ time: '15:00', icon: '🛁', title: '美容洗澡' }] },
+    [k(24)]: { events: [{ time: '', icon: '✨', title: '聖誕夜' }], diary: '戴上麋鹿頭套拍照，拍完馬上甩掉😂' },
+    [k(27)]: { events: [{ time: '11:00', icon: '✂️', title: '剪指甲' }] },
+    [k(31)]: { diary: '跨年煙火有點嚇到，躲在床底下，陪她到睡著。' },
+  }),
 }
 
-function loadData(pet) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(sk(pet, 'meow-history')))
-    return saved ?? seedData(pet)
-  } catch {
-    return seedData(pet)
+// 某隻寵物某個月的假資料；生日那個月加上生日
+function monthSeed(pet, y, m) {
+  const k = (d) => keyOf(y, m, d)
+  const tpl = m === 11 ? 'winter' : 'normal'
+  const data = (pet.species === 'dog' ? DOG.calendar[tpl] : CAT_CALENDAR[tpl])(k)
+  const birth = new Date(pet.birthday)
+  if (birth.getMonth() === m) {
+    const bd = k(birth.getDate())
+    const age = y - birth.getFullYear()
+    data[bd] = {
+      events: [...(data[bd]?.events ?? []), { time: '', icon: '✨', title: `${pet.name} 生日！` }],
+      diary: data[bd]?.diary ?? `${age} 歲生日快樂！吃了一整份生日蛋糕，還想要。`,
+    }
   }
+  return data
+}
+
+// 假資料涵蓋「上個月＋這個月」，月曆往前翻一個月也有內容
+function seedMonths() {
+  const now = new Date()
+  return [-1, 0].map((o) => {
+    const d = new Date(now.getFullYear(), now.getMonth() + o, 1)
+    return [d.getFullYear(), d.getMonth()]
+  })
+}
+
+// 讀取行事曆；新的月份還沒補過假資料時，只補「那天還沒有內容」的日子，不會蓋掉使用者自己記的
+function loadData(pet) {
+  const seededKey = sk(pet, 'meow-history-seeded')
+  let data = null
+  let seeded = []
+  try {
+    data = JSON.parse(localStorage.getItem(sk(pet, 'meow-history')))
+    seeded = JSON.parse(localStorage.getItem(seededKey)) ?? []
+  } catch {
+    /* 讀不到就用假資料 */
+  }
+  data = data ?? {}
+  for (const [y, m] of seedMonths()) {
+    const mk = `${y}-${pad(m + 1)}`
+    if (seeded.includes(mk)) continue
+    for (const [day, entry] of Object.entries(monthSeed(pet, y, m))) if (!data[day]) data[day] = entry
+    seeded.push(mk)
+  }
+  try {
+    localStorage.setItem(seededKey, JSON.stringify(seeded))
+  } catch {
+    /* 存不了下次再補 */
+  }
+  return data
 }
 
 
@@ -765,11 +811,80 @@ function InjurySurgery() {
   )
 }
 
+// 拉頁打開／收起時的捲動：標題停在離畫面頂端 SCROLL_GAP 的位置
+const SCROLL_GAP = 80
+const OPEN_SCROLL_MS = 900
+const CLOSE_MS = 850 // 要和 History.css 的 .h-acc-panel 收合時間一樣
+// 和 CSS 的 cubic-bezier(.65, 0, .35, 1) 是同一條曲線，捲動才能和收合同步
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const maxScroll = () => document.documentElement.scrollHeight - window.innerHeight
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+
+// 用 ease 曲線把頁面捲到 getTarget() 的位置；目標每一格都重算。回傳停止函式
+function animateScroll(getTarget, ms) {
+  if (reduceMotion()) {
+    const t = setTimeout(() => window.scrollTo(0, getTarget()), ms)
+    return () => clearTimeout(t)
+  }
+  const from = window.scrollY
+  const start = performance.now()
+  let raf = 0
+  let done = false
+  const stop = () => {
+    if (done) return
+    done = true
+    cancelAnimationFrame(raf)
+    window.removeEventListener('touchstart', stop)
+    window.removeEventListener('wheel', stop)
+  }
+  const step = (now) => {
+    const p = Math.min(1, (now - start) / ms)
+    window.scrollTo(0, from + (getTarget() - from) * ease(p))
+    if (p < 1) raf = requestAnimationFrame(step)
+    else stop()
+  }
+  raf = requestAnimationFrame(step)
+  // 使用者自己滑動就停下來，不跟手指搶
+  window.addEventListener('touchstart', stop, { passive: true })
+  window.addEventListener('wheel', stop, { passive: true })
+  return stop
+}
+
 function Accordion({ title, tone, children }) {
   const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  const innerRef = useRef(null)
+  const scrolling = useRef(null) // 進行中的捲動（可以停掉）
+  useEffect(() => () => scrolling.current?.(), [])
+
+  const toggle = () => {
+    const el = ref.current
+    scrolling.current?.()
+    if (!open) {
+      // 打開：一邊展開，一邊把標題捲上去（頁面越撐越長，目標每一格重算）
+      setOpen(true)
+      scrolling.current = animateScroll(
+        () => clamp(el.getBoundingClientRect().top + window.scrollY - SCROLL_GAP, 0, maxScroll()),
+        OPEN_SCROLL_MS,
+      )
+      return
+    }
+    // 收起：先算好收合後的最終位置，用和收合動畫同一條曲線捲過去。
+    // 這樣捲動位置永遠不會超過頁面變短後的底線，瀏覽器就不會硬把畫面拉上去
+    const contentH = innerRef.current?.offsetHeight ?? 0
+    const finalMax = Math.max(0, maxScroll() - contentH)
+    const headTop = el.getBoundingClientRect().top
+    // 標題已經在畫面裡就不特地移動；被捲到上面看不到時，才把它帶回來
+    const desired = headTop >= 0 ? window.scrollY : window.scrollY + headTop - SCROLL_GAP
+    const final = clamp(desired, 0, finalMax)
+    setOpen(false)
+    scrolling.current = animateScroll(() => final, CLOSE_MS)
+  }
+
   return (
-    <section className={`h-acc tone-${tone} ${open ? 'open' : ''}`}>
-      <button type="button" className="h-acc-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+    <section ref={ref} className={`h-acc tone-${tone} ${open ? 'open' : ''}`}>
+      <button type="button" className="h-acc-head" onClick={toggle} aria-expanded={open}>
         <span>{title}</span>
         <svg className="h-acc-icon" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
@@ -777,7 +892,7 @@ function Accordion({ title, tone, children }) {
         </svg>
       </button>
       <div className="h-acc-panel">
-        <div className="h-acc-inner">
+        <div className="h-acc-inner" ref={innerRef}>
           <div className="h-acc-body">{children}</div>
         </div>
       </div>
@@ -934,6 +1049,12 @@ function HistoryPage({ petIdx, onSwitchPet }) {
   const now = new Date()
   const [view, setView] = useState({ y: now.getFullYear(), m: now.getMonth() })
   const [selected, setSelected] = useState(null) // 一進頁面不預先展開任何日期
+  const [lastSel, setLastSel] = useState(null) // 最後點過的日期：收合動畫期間繼續顯示它的內容
+  const pickDay = (k) => {
+    const next = k === selected ? null : k
+    setSelected(next)
+    if (next) setLastSel(next)
+  }
   const [showTop, setShowTop] = useState(false)
 
   // 往下滑超過一段距離才顯示「回到最上方」
@@ -1040,7 +1161,7 @@ function HistoryPage({ petIdx, onSwitchPet }) {
                 k === selected ? 'selected' : '',
                 k === todayKey ? 'today' : '',
               ].join(' ')}
-              onClick={() => setSelected(k === selected ? null : k)}
+              onClick={() => pickDay(k)}
               aria-pressed={k === selected}
               aria-label={`${m + 1}月${d}日${icons.length ? '，有預定事項' : ''}${entry?.diary ? '，有日記' : ''}`}
             >
@@ -1060,17 +1181,22 @@ function HistoryPage({ petIdx, onSwitchPet }) {
         <span><i className="sw icon">💉</i>有預定事項</span>
       </p>
 
-      {selDay && (
-        <DayDetail
-          key={selected}
-          dateKey={selected}
-          month={m + 1}
-          day={selDay}
-          weekday={new Date(y, m, selDay).getDay()}
-          entry={data[selected]}
-          onAddEvent={addEvent}
-          onSaveDiary={saveDiary}
-        />
+      {/* 點日期後慢慢展開；收起時保留最後一天的內容，等收合動畫播完 */}
+      {lastSel && (
+        <div className={`h-day-collapse ${selDay ? 'open' : ''}`} inert={!selDay}>
+          <div className="h-day-inner">
+            <DayDetail
+              key={lastSel}
+              dateKey={lastSel}
+              month={Number(lastSel.slice(5, 7))}
+              day={Number(lastSel.slice(8))}
+              weekday={new Date(Number(lastSel.slice(0, 4)), Number(lastSel.slice(5, 7)) - 1, Number(lastSel.slice(8))).getDay()}
+              entry={data[lastSel]}
+              onAddEvent={addEvent}
+              onSaveDiary={saveDiary}
+            />
+          </div>
+        </div>
       )}
 
       {/* 五個摺疊頁 */}
