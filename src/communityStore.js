@@ -21,7 +21,8 @@ async function tx(mode, fn) {
   })
 }
 
-// 回傳 [{ id, blob, type, pet, tags, ratio, createdAt }]，新的在前
+// 回傳 [{ id, files: [{ blob 或 src, type }], tags, likes, createdAt }]，新的在前
+// 貼文不綁定特定寵物：一篇可以同時有貓、狗，甚至別人家的毛孩
 export async function loadMyPosts() {
   try {
     const list = await tx('readonly', (s) => s.getAll())

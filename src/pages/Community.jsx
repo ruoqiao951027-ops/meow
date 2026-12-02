@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { PETS, useCurrentPet } from '../petStore.js'
-import { FEED, MY_SEED, SUGGEST_TAGS, TAG_DB } from './communityData.js'
+import { FALLBACK_TAGS, FEED, MY_SEED, TAG_DB } from './communityData.js'
 import { deleteMyPost, loadLikes, loadMyPosts, saveLikes, saveMyPost } from '../communityStore.js'
 import { getNickname } from '../profile.js'
 import { apiPost } from '../apiClient.js'
@@ -23,19 +22,29 @@ function rocDate(iso) {
 const nickOf = (post) => post.nick ?? getNickname()
 
 // ---------- 一張照片／影片（檔案還沒放進資料夾時顯示粉彩佔位圖） ----------
-function Media({ item, full = false }) {
+// natural：照片照原本的比例顯示（單張貼文用）；ratio：照片讀不到時佔位圖的比例
+function Media({ item, full = false, natural = false, ratio = 1 }) {
   const [broken, setBroken] = useState(false)
   if (broken || !item.src) {
     return (
-      <span className={`cm-ph ${full ? 'full' : ''}`} aria-label="照片準備中">
+      <span className={`cm-ph ${full ? 'full' : ''}`} style={natural ? { aspectRatio: ratio } : undefined} aria-label="照片準備中">
         <span aria-hidden="true">{item.emoji ?? '🐾'}</span>
       </span>
     )
   }
-  const cls = full ? 'cm-media-el contain' : 'cm-media-el'
-  return item.type === 'video' ? (
-    <video className={cls} src={item.src} muted autoPlay loop playsInline controls={full} preload="metadata" onError={() => setBroken(true)} />
-  ) : (
+  const cls = full ? 'cm-media-el contain' : natural ? 'cm-media-el natural' : 'cm-media-el'
+  if (item.type === 'video') {
+    // 放大時才播放
+    if (full) {
+      return <video className={cls} src={item.src} poster={item.poster} muted autoPlay loop playsInline controls preload="metadata" onError={() => setBroken(true)} />
+    }
+    // 瀏覽時只顯示封面圖（上傳時截的第一個畫面），不載入影片，省電也省流量
+    if (item.poster) return <img className={cls} src={item.poster} alt="" loading="lazy" />
+    // 舊的貼文沒有封面：顯示影片本身（自己上傳的是本機網址，不能加 #t=… 否則 iPhone 讀不到）
+    const src = item.src.startsWith('blob:') ? item.src : `${item.src}#t=0.1`
+    return <video className={cls} src={src} muted playsInline preload="metadata" onError={() => setBroken(true)} />
+  }
+  return (
     <img className={cls} src={item.src} alt="" loading="lazy" onError={() => setBroken(true)} />
   )
 }
@@ -51,11 +60,12 @@ function Heart({ on }) {
 // ---------- 照片排版：1 張整張、2 張左右、3 張上一下二、4 張上下各二、5 張上二下三 ----------
 function Gallery({ post, onOpen }) {
   const n = Math.min(post.media.length, MAX_FILES)
+  // 只有一張時：寬度固定，高度跟著照片本身的比例
   return (
-    <div className={`cm-gallery n${n}`} style={n === 1 ? { aspectRatio: post.ratio ?? 1 } : undefined}>
+    <div className={`cm-gallery n${n}`}>
       {post.media.slice(0, MAX_FILES).map((m, i) => (
         <button key={i} type="button" className="cm-cell" onClick={() => onOpen(post, i)} aria-label={`放大第 ${i + 1} 張`}>
-          <Media item={m} />
+          <Media item={m} natural={n === 1} ratio={post.ratio ?? 1} />
           {m.type === 'video' && <span className="cm-play" aria-hidden="true">▶</span>}
         </button>
       ))}
@@ -335,26 +345,30 @@ function LikedSheet({ likes, onLike, onOpen, onClose }) {
   )
 }
 
-// 給 AI 看的照片：縮小到最長邊 512px 的 JPEG（影片截 0.5 秒左右的畫面），回傳 { media_type, data }
-async function toTagImage(item, max = 512) {
+// 等某個事件，最多等 ms 毫秒（影片讀不到時不會一直卡住）
+const waitFor = (el, ok, ms = 8000) =>
+  new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms)
+    el.addEventListener(ok, () => (clearTimeout(t), resolve()), { once: true })
+    el.addEventListener('error', () => (clearTimeout(t), reject(new Error('load error'))), { once: true })
+  })
+
+// 讀出照片，或影片 0.5 秒左右的畫面，畫到 canvas（最長邊 max px）
+async function drawFrame(url, type, max) {
   let el
-  if (item.type === 'video') {
+  if (type === 'video') {
     el = document.createElement('video')
     el.muted = true
     el.playsInline = true
     el.preload = 'auto'
-    el.src = item.url
-    await new Promise((resolve, reject) => {
-      el.onloadeddata = resolve
-      el.onerror = reject
-    })
+    el.src = url
+    el.load()
+    await waitFor(el, 'loadeddata')
     el.currentTime = Math.min(0.5, (el.duration || 1) / 2)
-    await new Promise((resolve) => {
-      el.onseeked = resolve
-    })
+    await waitFor(el, 'seeked')
   } else {
     el = new Image()
-    el.src = item.url
+    el.src = url
     await el.decode()
   }
   const w = el.videoWidth || el.naturalWidth
@@ -365,16 +379,64 @@ async function toTagImage(item, max = 512) {
   c.width = Math.round(w * s)
   c.height = Math.round(h * s)
   c.getContext('2d').drawImage(el, 0, 0, c.width, c.height)
+  return c
+}
+
+// 影片的封面圖：截一張畫面存成 JPEG（瀏覽時顯示這張，不用載入整支影片）
+async function makePoster(file) {
+  const url = URL.createObjectURL(file)
+  try {
+    const c = await drawFrame(url, 'video', 720)
+    return await new Promise((resolve) => c.toBlob(resolve, 'image/jpeg', 0.85))
+  } catch {
+    return null
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+// 給 AI 看的照片：縮小到最長邊 512px 的 JPEG，回傳 { media_type, data }
+// 影片有封面圖就直接用封面，比較快
+async function toTagImage(item, max = 512) {
+  const c = item.poster ? await drawFrame(item.poster, 'image', max) : await drawFrame(item.url, item.type, max)
   return { media_type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] }
+}
+
+// 上傳的照片轉成一般亮度（SDR）的 JPEG、最長邊 2048px：
+// iPhone 的 HDR 照片在 Safari 會被顯示得特別亮（截圖時更明顯，整個畫面還會變灰），轉過之後在哪裡看都一樣，也比較省空間
+// GIF 動圖不轉（轉了會變成靜態）；轉失敗就用原檔
+async function toSdrJpeg(file, max = 2048) {
+  if (file.type === 'image/gif') return file
+  const url = URL.createObjectURL(file)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
+    const c = document.createElement('canvas')
+    c.width = Math.round(img.naturalWidth * s)
+    c.height = Math.round(img.naturalHeight * s)
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+    const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/jpeg', 0.9))
+    if (!blob) return file
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg', lastModified: file.lastModified })
+  } catch {
+    return file
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 // ---------- 上傳新貼文：照片／影片最多 5 個（上二下三），hashtag 只能從標籤庫選 ----------
 const MAX_TAGS = 10
 
 // editing：要編輯的貼文（沒有就是發布新貼文）
-function Composer({ species, editing, onPost, onClose }) {
-  // [{ file, url, type }]：新選的檔案有 file；編輯時原本就有的照片只有 url
-  const [items, setItems] = useState(() => (editing ? editing.media.map((m) => ({ file: null, url: m.src, type: m.type, emoji: m.emoji })) : []))
+function Composer({ editing, onPost, onClose }) {
+  // [{ file, url, type, poster, posterBlob }]：新選的檔案有 file；編輯時原本就有的照片只有 url
+  // 影片另外有 poster（封面圖網址）；新選的影片封面在 posterBlob
+  const [items, setItems] = useState(() =>
+    editing ? editing.media.map((m) => ({ file: null, url: m.src, type: m.type, emoji: m.emoji, poster: m.poster })) : [],
+  )
   const [tags, setTags] = useState(() => editing?.tags ?? [])
   const [suggested, setSuggested] = useState([])
   const [analyzing, setAnalyzing] = useState(Boolean(editing)) // 編輯時一打開就請 AI 分析
@@ -398,7 +460,10 @@ function Composer({ species, editing, onPost, onClose }) {
   useEffect(
     () => () => {
       runId.current++
-      itemsRef.current.forEach((f) => f.file && URL.revokeObjectURL(f.url))
+      itemsRef.current.forEach((f) => {
+        if (f.file) URL.revokeObjectURL(f.url)
+        if (f.posterBlob) URL.revokeObjectURL(f.poster)
+      })
     },
     [],
   )
@@ -422,7 +487,7 @@ function Composer({ species, editing, onPost, onClose }) {
     } else note = '讀不到照片內容'
     if (id !== runId.current) return // 期間又換了照片，以新的為準
     if (!tags.length) {
-      tags = [...SUGGEST_TAGS[species], ...(list.some((f) => f.type === 'video') ? ['#影片日常'] : [])]
+      tags = [...FALLBACK_TAGS, ...(list.some((f) => f.type === 'video') ? ['#影片日常'] : [])]
       note = `${note || 'AI 沒有找到合適的標籤'}，先提供常用標籤`
     }
     setSuggested(tags)
@@ -446,11 +511,13 @@ function Composer({ species, editing, onPost, onClose }) {
   // 同一個檔案（檔名、大小、修改時間都一樣）不能重複放
   const fileKey = (f) => `${f.name}|${f.size}|${f.lastModified}`
 
-  const pick = (e) => {
+  const pick = async (e) => {
     const chosen = [...(e.target.files || [])]
     e.target.value = ''
-    const ok = []
-    const seen = new Set(items.map((it) => (it.file ? fileKey(it.file) : it.url)))
+    const current = itemsRef.current
+    // 重複判斷用「原始檔案」的檔名、大小、修改時間（照片會轉檔，所以另外記在 key）
+    const seen = new Set(current.map((it) => it.key ?? (it.file ? fileKey(it.file) : it.url)))
+    const picked = []
     let dup = 0
     let msg = ''
     for (const f of chosen) {
@@ -465,22 +532,34 @@ function Composer({ species, editing, onPost, onClose }) {
         continue
       }
       seen.add(fileKey(f))
-      ok.push({ file: f, url: URL.createObjectURL(f), type })
+      picked.push({ f, type })
     }
-    const room = MAX_FILES - items.length
-    if (ok.length > room) msg = `每篇最多 ${MAX_FILES} 個，多的沒有加進來`
+    const room = MAX_FILES - current.length
+    if (picked.length > room) msg = `每篇最多 ${MAX_FILES} 個，多的沒有加進來`
     else if (dup) msg = '無法加入重複的照片/影片'
     setErr(msg)
-    ok.slice(room).forEach((f) => URL.revokeObjectURL(f.url))
-    const added = ok.slice(0, room)
-    if (!added.length) return
-    const next = [...items, ...added]
-    if (!items.length) analyze(next) // 第一次放照片就請 AI 推薦標籤
+    const toAdd = picked.slice(0, room)
+    if (!toAdd.length) return
+    // 照片轉成一般亮度的 JPEG；影片維持原檔，另外截一張封面圖
+    const added = await Promise.all(
+      toAdd.map(async ({ f, type }) => {
+        if (type === 'video') {
+          const posterBlob = await makePoster(f)
+          return { file: f, url: URL.createObjectURL(f), type, key: fileKey(f), posterBlob, poster: posterBlob ? URL.createObjectURL(posterBlob) : undefined }
+        }
+        const file = await toSdrJpeg(f)
+        return { file, url: URL.createObjectURL(file), type, key: fileKey(f) }
+      }),
+    )
+    const base = itemsRef.current
+    const next = [...base, ...added].slice(0, MAX_FILES)
+    if (!base.length) analyze(next) // 第一次放照片就請 AI 推薦標籤
     setItems(next)
   }
 
   const removeAt = (i) => {
     if (items[i].file) URL.revokeObjectURL(items[i].url)
+    if (items[i].posterBlob) URL.revokeObjectURL(items[i].poster)
     const next = items.filter((_, j) => j !== i)
     setItems(next)
     if (!next.length) {
@@ -516,7 +595,7 @@ function Composer({ species, editing, onPost, onClose }) {
     if (!items.length) return
     setSaving(true)
     try {
-      await onPost({ items: items.map(({ file, url, type, emoji }) => ({ file, url, type, emoji })), tags })
+      await onPost({ items: items.map(({ file, url, type, emoji, poster, posterBlob }) => ({ file, url, type, emoji, poster, posterBlob })), tags })
     } catch {
       setErr('存不下這些檔案，換小一點的試試看')
       setSaving(false)
@@ -550,12 +629,8 @@ function Composer({ species, editing, onPost, onClose }) {
             <div className={`cm-gallery n${items.length}`}>
               {items.map((it, i) => (
                 <div key={it.url} className="cm-cell">
-                  {it.file ? (
-                    it.type === 'video' ? <video className="cm-media-el" src={it.url} muted playsInline /> : <img className="cm-media-el" src={it.url} alt={`第 ${i + 1} 張`} />
-                  ) : (
-                    // 編輯時原本的照片（假資料的檔案還沒放進資料夾時會顯示佔位圖）
-                    <Media item={{ src: it.url, type: it.type, emoji: it.emoji }} />
-                  )}
+                  {/* 和貼文同一個元件：影片顯示封面圖；假資料的檔案還沒放進資料夾時顯示佔位圖 */}
+                  <Media item={{ src: it.url, type: it.type, emoji: it.emoji, poster: it.poster }} natural={items.length === 1} />
                   {it.type === 'video' && <span className="cm-play" aria-hidden="true">▶</span>}
                   <button type="button" className="cm-slot-del" onClick={() => removeAt(i)} aria-label={`移除第 ${i + 1} 個`}>×</button>
                 </div>
@@ -635,12 +710,11 @@ function Composer({ species, editing, onPost, onClose }) {
 }
 
 // IndexedDB 存的貼文 → 畫面用的格式（舊版只有一個 blob 也能讀）
-// files 裡的每一個：上傳的檔案存 blob；編輯示範貼文時沿用的照片存 src（網址）
+// files 裡的每一個：上傳的檔案存 blob；編輯示範貼文時沿用的照片存 src（網址）；影片的封面存 poster（Blob 或網址）
 function fromStored(p) {
   const files = p.files ?? [{ blob: p.blob, type: p.type }]
   return {
     id: p.id,
-    pet: p.pet,
     tags: p.tags ?? [],
     likes: p.likes ?? 0,
     date: p.createdAt,
@@ -649,9 +723,28 @@ function fromStored(p) {
       src: f.blob ? URL.createObjectURL(f.blob) : f.src,
       type: f.type?.startsWith('video') ? 'video' : 'image',
       emoji: f.emoji,
+      poster: f.poster instanceof Blob ? URL.createObjectURL(f.poster) : f.poster,
     })),
   }
 }
+
+// 舊的影片貼文沒有封面：補截一張存回去（只做一次）。回傳補好的貼文，沒有要補就回傳 null
+async function addMissingPosters(entry) {
+  const files = entry.files ?? [{ blob: entry.blob, type: entry.type }]
+  if (!files.some((f) => f.type?.startsWith('video') && f.blob && !f.poster)) return null
+  const fixed = await Promise.all(
+    files.map(async (f) => (f.type?.startsWith('video') && f.blob && !f.poster ? { ...f, poster: (await makePoster(f.blob)) ?? undefined } : f)),
+  )
+  if (!fixed.some((f, i) => f.poster && !files[i].poster)) return null
+  const next = { ...entry, files: fixed }
+  delete next.blob
+  delete next.type
+  await saveMyPost(next).catch(() => {})
+  return next
+}
+
+// 網頁上的媒體網址 → 存起來用的 Blob（自己上傳的是 blob: 網址，讀回檔案）
+const urlToBlob = async (url) => (await fetch(url)).blob()
 
 // 網址帶 ?post=貼文編號 時（別人分享的連結），一打開就顯示那篇
 const linkedPostId = () => new URLSearchParams(location.search).get('post')
@@ -667,7 +760,6 @@ const clearLink = () => {
 }
 
 export default function Community() {
-  const [petIdx] = useCurrentPet() // 自動推薦標籤的示範：依目前選的寵物是貓或狗
   // 從分享連結打開：直接切到那篇貼文所在的分頁並放大
   const [linked] = useState(() => findStaticPost(linkedPostId()))
   const [tab, setTab] = useState(linked?.tab ?? 0)
@@ -690,6 +782,13 @@ export default function Community() {
         setTab(1)
         setLightbox({ post: own, index: 0 })
       }
+      // 之前上傳、還沒有封面的影片：在背景補截封面，補好就換上
+      list.forEach((entry) =>
+        addMissingPosters(entry).then((fixed) => {
+          if (!fixed || !alive) return
+          setMine((cur) => cur.map((p) => (p.id === fixed.id ? fromStored(fixed) : p)))
+        }),
+      )
     })
     return () => {
       alive = false
@@ -699,7 +798,16 @@ export default function Community() {
   useEffect(() => {
     mineRef.current = mine
   }, [mine])
-  useEffect(() => () => mineRef.current.forEach((p) => p.media.forEach((m) => m.src.startsWith('blob:') && URL.revokeObjectURL(m.src))), [])
+  useEffect(
+    () => () =>
+      mineRef.current.forEach((p) =>
+        p.media.forEach((m) => {
+          if (m.src.startsWith('blob:')) URL.revokeObjectURL(m.src)
+          if (m.poster?.startsWith('blob:')) URL.revokeObjectURL(m.poster)
+        }),
+      ),
+    [],
+  )
 
   // 一開始就有的示範貼文也可以刪：記住刪掉了哪幾篇
   const [hiddenSeeds, setHiddenSeeds] = useState(() => {
@@ -740,13 +848,15 @@ export default function Community() {
     const editing = typeof composing === 'object' ? composing : null
     const files = await Promise.all(
       items.map(async (it) => {
-        if (it.file) return { blob: it.file, type: it.file.type }
+        // 影片封面：新選的用剛截的；原本就有的從網址讀回來
+        const poster = it.posterBlob ?? (it.poster?.startsWith('blob:') ? await urlToBlob(it.poster).catch(() => undefined) : it.poster)
+        if (it.file) return { blob: it.file, type: it.file.type, ...(poster && { poster }) }
         // 原本就有的照片：自己上傳的（blob: 網址）讀回檔案存起來；示範貼文的照片存網址
         if (it.url.startsWith('blob:')) {
-          const blob = await (await fetch(it.url)).blob()
-          return { blob, type: blob.type || it.type }
+          const blob = await urlToBlob(it.url)
+          return { blob, type: blob.type || it.type, ...(poster && { poster }) }
         }
-        return { src: it.url, type: it.type, emoji: it.emoji }
+        return { src: it.url, type: it.type, emoji: it.emoji, ...(poster && { poster }) }
       }),
     )
     const entry = {
@@ -897,7 +1007,6 @@ export default function Community() {
       {composing && (
         <Composer
           key={typeof composing === 'object' ? composing.id : 'new'}
-          species={PETS[petIdx].species}
           editing={typeof composing === 'object' ? composing : null}
           onPost={post}
           onClose={closeComposer}

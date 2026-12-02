@@ -3,6 +3,8 @@
 html { -webkit-tap-highlight-color: transparent; }
 :focus:not(:focus-visible) { outline: none; }
 body { font-family: system-ui, "Noto Sans TC", sans-serif; background: #f2efe9; color: #333; }
+/* HDR 照片／影片照一般亮度顯示：iPhone 的 HDR 照片在 Safari 會特別亮、整個畫面跟著變灰（支援這個設定的瀏覽器才有效） */
+img, video { dynamic-range-limit: standard; }
 
 /* 每頁底部要留給分頁列的空間；日常、紀錄、諮詢頁用負的 margin 抵銷它，三個地方共用這個值 */
 :root { --content-pb: calc(96px + env(safe-area-inset-bottom)); }
