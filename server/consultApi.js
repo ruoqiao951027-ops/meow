@@ -12,7 +12,7 @@ const MAX_TEXT = 6000
 const MAX_IMAGES = 4
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
 
-function readBody(req) {
+export function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0
     const chunks = []
@@ -63,7 +63,7 @@ function errorText(err) {
 
 // 有設定 CONSULT_ACCESS_CODE 時，必須帶正確的通行碼才能用（避免公開網址被別人用掉 API 額度）
 const digest = (s) => createHash('sha256').update(String(s)).digest()
-function accessOk(req, code) {
+export function accessOk(req, code) {
   if (!code) return true
   const given = req.headers['x-access-code']
   return typeof given === 'string' && timingSafeEqual(digest(given.trim()), digest(code.trim()))
@@ -137,11 +137,16 @@ export async function handleConsult(req, res, env = {}, getBody = () => readBody
   res.end()
 }
 
-// Vite 外掛：本機開發時提供 /api/consult
+// Vite 外掛：本機開發時提供 /api/consult（AI 諮詢）和 /api/tags（AI 照片標籤推薦）
 export function consultApi(env = {}) {
-  const handler = (req, res, next) => {
-    if (req.url?.split('?')[0] !== '/api/consult') return next()
-    return handleConsult(req, res, env)
+  const handler = async (req, res, next) => {
+    const path = req.url?.split('?')[0]
+    if (path === '/api/consult') return handleConsult(req, res, env)
+    if (path === '/api/tags') {
+      const { handleTags } = await import('./tagsApi.js') // 互相 import，用到時才載入
+      return handleTags(req, res, env)
+    }
+    return next()
   }
 
   return {

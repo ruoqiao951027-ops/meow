@@ -4,12 +4,14 @@ import { PETS, useCurrentPet } from '../petStore.js'
 import { FEED, MY_SEED, SUGGEST_TAGS, TAG_DB } from './communityData.js'
 import { deleteMyPost, loadLikes, loadMyPosts, saveLikes, saveMyPost } from '../communityStore.js'
 import { getNickname } from '../profile.js'
+import { apiPost } from '../apiClient.js'
 import './Community.css'
 
 const TABS = ['探索社群', '我的貼文']
 const MAX_FILES = 5 // 每篇最多 5 張
 const MAX_VIDEO_MB = 60
 const HIDDEN_KEY = 'meow-community-hidden-seeds'
+const newPostId = () => `u${Date.now()}`
 
 // 日期用民國年：2026-12-01 → 115/12/1
 function rocDate(iso) {
@@ -64,16 +66,27 @@ function Gallery({ post, onOpen }) {
 // ---------- 一則貼文：上方暱稱＋日期、中間照片、下方愛心數＋hashtag ----------
 function PostCard({ post, liked, onLike, onOpen }) {
   const count = post.likes + (liked ? 1 : 0)
+  // 點上方暱稱列或下方 hashtag 列的白色區塊，也會打開貼文（從第一張開始）
+  const openFirst = () => onOpen(post, 0)
   return (
     <article className="cm-post">
-      <header className="cm-post-head">
+      <header className="cm-post-head cm-tap" onClick={openFirst}>
         <span className="cm-nick">{nickOf(post)}</span>
         <time className="cm-date" dateTime={post.date}>{rocDate(post.date)}</time>
       </header>
       <Gallery post={post} onOpen={onOpen} />
-      <footer className="cm-post-foot">
+      <footer className="cm-post-foot cm-tap" onClick={openFirst}>
         {onLike ? (
-          <button type="button" className={`cm-like ${liked ? 'on' : ''}`} onClick={() => onLike(post.id)} aria-pressed={liked} aria-label={`${liked ? '取消喜歡' : '喜歡'}，目前 ${count} 個愛心`}>
+          <button
+            type="button"
+            className={`cm-like ${liked ? 'on' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation() // 按愛心不要順便打開貼文
+              onLike(post.id)
+            }}
+            aria-pressed={liked}
+            aria-label={`${liked ? '取消喜歡' : '喜歡'}，目前 ${count} 個愛心`}
+          >
             <Heart on={liked} />
             <span>{count}</span>
           </button>
@@ -124,7 +137,10 @@ function Modal({ label, onClose, children, className = '' }) {
 }
 
 // ---------- 放大看照片：左右箭頭（或左右滑）切換同一篇的照片／影片 ----------
-function Lightbox({ post, start, onClose, onDelete }) {
+// 貼文的分享連結：打開後會直接顯示這篇貼文
+const postLink = (post) => `${location.origin}/community?post=${encodeURIComponent(post.id)}`
+
+function Lightbox({ post, start, onClose, onEdit, onDelete }) {
   const [i, setI] = useState(start)
   const n = post.media.length
   const go = useCallback((d) => setI((v) => (v + d + n) % n), [n])
@@ -141,7 +157,7 @@ function Lightbox({ post, start, onClose, onDelete }) {
 
   const touch = useRef(null)
   const onTouchStart = (e) => {
-    touch.current = e.target.closest('video') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }
+    touch.current = e.target.closest('video, .cm-lb-top') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }
   }
   const onTouchEnd = (e) => {
     const s = touch.current
@@ -151,16 +167,131 @@ function Lightbox({ post, start, onClose, onDelete }) {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - s.y)) go(dx < 0 ? 1 : -1)
   }
 
+  // 分享照片：iPhone 要求「點下去當下」就叫出分享選單，所以打開貼文時就先把所有檔案讀好
+  const shareFiles = useRef([])
+  const [shareCount, setShareCount] = useState(0) // 可以分享的照片／影片數
+  useEffect(() => {
+    let alive = true
+    shareFiles.current = []
+    if (!navigator.canShare) return
+    Promise.all(
+      post.media.map((m, k) =>
+        fetch(m.src)
+          .then((r) => (r.ok ? r.blob() : null))
+          .then((blob) => {
+            if (!blob?.size || !/^(image|video)\//.test(blob.type)) return null
+            const ext = blob.type.split('/')[1].split('+')[0]
+            return new File([blob], `毛日子-${k + 1}.${ext}`, { type: blob.type })
+          })
+          .catch(() => null), // 照片還沒放進資料夾的，就跳過
+      ),
+    ).then((files) => {
+      if (!alive) return
+      const ok = files.filter(Boolean)
+      // 整篇一起分享不行的話（例如檔案太大），至少分享一張
+      if (ok.length && navigator.canShare({ files: ok })) shareFiles.current = ok
+      else shareFiles.current = ok.filter((f) => navigator.canShare({ files: [f] })).slice(0, 1)
+      setShareCount(shareFiles.current.length)
+    })
+    return () => {
+      alive = false
+    }
+  }, [post])
+
+  const [menu, setMenu] = useState(false)
+  const [toast, setToast] = useState('')
+  const showToast = (msg) => {
+    setToast(msg)
+    setTimeout(() => setToast(''), 1800)
+  }
+  const text = `${nickOf(post)} 在「毛日子」分享的毛孩日常 ${post.tags.join(' ')}`.trim()
+
+  // 分享連結：點開就是這篇貼文
+  const shareLink = async () => {
+    setMenu(false)
+    const url = postLink(post)
+    try {
+      if (navigator.share) return await navigator.share({ title: '毛日子', text, url })
+      await navigator.clipboard.writeText(url)
+      showToast('已複製貼文連結')
+    } catch (err) {
+      if (err?.name !== 'AbortError') showToast('這個瀏覽器不支援分享')
+    }
+  }
+  // 分享照片：一次分享整篇的照片／影片
+  const sharePhotos = async () => {
+    setMenu(false)
+    try {
+      await navigator.share({ files: shareFiles.current, text })
+    } catch (err) {
+      if (err?.name !== 'AbortError') showToast('這個瀏覽器不支援分享照片')
+    }
+  }
+
+  // 點空白處就關掉（點到照片本身不會）
+  const onStageClick = (e) => {
+    e.stopPropagation()
+    if (e.target === e.currentTarget) onClose()
+  }
+
   return createPortal(
     <div className="cm-lightbox" role="dialog" aria-modal="true" aria-label="放大的照片" onClick={onClose} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      {/* 上方：分享、編輯、刪除（自己的貼文才有編輯和刪除）、關閉 */}
+      <div className="cm-lb-top" onClick={(e) => e.stopPropagation()}>
+        <div className="cm-lb-share">
+          <button type="button" className="cm-lb-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12" />
+            </svg>
+            分享貼文
+          </button>
+          {menu && (
+            <div className="cm-share-menu" role="menu">
+              <button type="button" role="menuitem" onClick={shareLink}>
+                🔗 分享連結
+                <small>點開就是這篇貼文</small>
+              </button>
+              {shareCount > 0 && (
+                <button type="button" role="menuitem" onClick={sharePhotos}>
+                  🖼️ 分享照片
+                  <small>整篇 {shareCount} 個照片／影片</small>
+                </button>
+              )}
+              {post.mine && !post.seed && <p className="cm-share-note">自己上傳的貼文目前只存在這支手機，別人打開連結會看不到內容</p>}
+            </div>
+          )}
+        </div>
+        {onEdit && (
+          <button type="button" className="cm-lb-btn" onClick={() => onEdit(post)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16zM13.5 6.5l4 4" />
+            </svg>
+            編輯貼文
+          </button>
+        )}
+        {onDelete && (
+          <button type="button" className="cm-lb-btn danger" onClick={() => onDelete(post)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5" />
+            </svg>
+            刪除貼文
+          </button>
+        )}
+      </div>
       <button type="button" className="cm-lb-close" onClick={onClose} aria-label="關閉">✕</button>
-      <div className="cm-lb-stage" onClick={(e) => e.stopPropagation()}>
+      {toast && <p className="cm-lb-toast" role="status">{toast}</p>}
+      <div className="cm-lb-stage" onClick={onStageClick}>
         <Media key={i} item={post.media[i]} full />
       </div>
+      {/* 左右箭頭：圖示小、可以按的範圍大 */}
       {n > 1 && (
         <>
-          <button type="button" className="cm-lb-arrow left" onClick={(e) => { e.stopPropagation(); go(-1) }} aria-label="上一張">‹</button>
-          <button type="button" className="cm-lb-arrow right" onClick={(e) => { e.stopPropagation(); go(1) }} aria-label="下一張">›</button>
+          <button type="button" className="cm-lb-arrow left" onClick={(e) => { e.stopPropagation(); go(-1) }} aria-label="上一張">
+            <span aria-hidden="true">‹</span>
+          </button>
+          <button type="button" className="cm-lb-arrow right" onClick={(e) => { e.stopPropagation(); go(1) }} aria-label="下一張">
+            <span aria-hidden="true">›</span>
+          </button>
         </>
       )}
       <div className="cm-lb-info" onClick={(e) => e.stopPropagation()}>
@@ -170,10 +301,7 @@ function Lightbox({ post, start, onClose, onDelete }) {
           </p>
           <p className="cm-lb-tags">{post.tags.join(' ')}</p>
         </div>
-        <div className="cm-lb-right">
-          {n > 1 && <span className="cm-lb-count">{i + 1} / {n}</span>}
-          {onDelete && <button type="button" className="cm-del" onClick={() => onDelete(post)}>刪除</button>}
-        </div>
+        {n > 1 && <span className="cm-lb-count">{i + 1} / {n}</span>}
       </div>
     </div>,
     document.body,
@@ -207,86 +335,175 @@ function LikedSheet({ likes, onLike, onOpen, onClose }) {
   )
 }
 
+// 給 AI 看的照片：縮小到最長邊 512px 的 JPEG（影片截 0.5 秒左右的畫面），回傳 { media_type, data }
+async function toTagImage(item, max = 512) {
+  let el
+  if (item.type === 'video') {
+    el = document.createElement('video')
+    el.muted = true
+    el.playsInline = true
+    el.preload = 'auto'
+    el.src = item.url
+    await new Promise((resolve, reject) => {
+      el.onloadeddata = resolve
+      el.onerror = reject
+    })
+    el.currentTime = Math.min(0.5, (el.duration || 1) / 2)
+    await new Promise((resolve) => {
+      el.onseeked = resolve
+    })
+  } else {
+    el = new Image()
+    el.src = item.url
+    await el.decode()
+  }
+  const w = el.videoWidth || el.naturalWidth
+  const h = el.videoHeight || el.naturalHeight
+  if (!w || !h) throw new Error('讀不到照片')
+  const s = Math.min(1, max / Math.max(w, h))
+  const c = document.createElement('canvas')
+  c.width = Math.round(w * s)
+  c.height = Math.round(h * s)
+  c.getContext('2d').drawImage(el, 0, 0, c.width, c.height)
+  return { media_type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] }
+}
+
 // ---------- 上傳新貼文：照片／影片最多 5 個（上二下三），hashtag 只能從標籤庫選 ----------
 const MAX_TAGS = 10
 
-function Composer({ species, onPost, onClose }) {
-  const [mode, setMode] = useState('image') // 點格子時開啟照片或影片
-  const [items, setItems] = useState([]) // [{ file, url, type }]，依序填進五個格子
-  const [tags, setTags] = useState([])
+// editing：要編輯的貼文（沒有就是發布新貼文）
+function Composer({ species, editing, onPost, onClose }) {
+  // [{ file, url, type }]：新選的檔案有 file；編輯時原本就有的照片只有 url
+  const [items, setItems] = useState(() => (editing ? editing.media.map((m) => ({ file: null, url: m.src, type: m.type, emoji: m.emoji })) : []))
+  const [tags, setTags] = useState(() => editing?.tags ?? [])
   const [suggested, setSuggested] = useState([])
-  const [analyzing, setAnalyzing] = useState(false)
+  const [analyzing, setAnalyzing] = useState(Boolean(editing)) // 編輯時一打開就請 AI 分析
+  const [aiNote, setAiNote] = useState('') // AI 沒辦法分析時的說明
   const [query, setQuery] = useState('')
   const [err, setErr] = useState('')
+  // 提醒出現後，下一次點任何地方（空白、標籤、按鈕都算）就消失
+  useEffect(() => {
+    if (!err) return
+    const clear = () => setErr('')
+    document.addEventListener('pointerdown', clear, { once: true, capture: true })
+    return () => document.removeEventListener('pointerdown', clear, { capture: true })
+  }, [err])
   const [saving, setSaving] = useState(false)
   const inputRef = useRef(null)
-  const timer = useRef(0)
+  const runId = useRef(0) // 只採用最後一次分析的結果
   const itemsRef = useRef(items)
   useEffect(() => {
     itemsRef.current = items
   }, [items])
   useEffect(
     () => () => {
-      clearTimeout(timer.current)
-      itemsRef.current.forEach((f) => URL.revokeObjectURL(f.url))
+      runId.current++
+      itemsRef.current.forEach((f) => f.file && URL.revokeObjectURL(f.url))
     },
     [],
   )
 
-  // 假的「偵測照片內容」：第一個檔案加進來後，稍等一下再給推薦標籤
-  const analyze = (hasVideo) => {
-    setAnalyzing(true)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      setSuggested([...SUGGEST_TAGS[species], ...(hasVideo ? ['#影片日常'] : [])])
-      setAnalyzing(false)
-    }, 900)
+  // AI 看照片推薦標籤：前 2 個照片／影片縮小成 512px 的 JPEG（影片截一張畫面）送給 /api/tags
+  // AI 失敗時退回常用標籤，不會卡住
+  const runAnalysis = async (list) => {
+    const id = ++runId.current
+    const images = (await Promise.all(list.slice(0, 2).map((it) => toTagImage(it).catch(() => null)))).filter(Boolean)
+    let tags = []
+    let note = ''
+    if (images.length) {
+      try {
+        const res = await apiPost('/api/tags', { images })
+        const data = await res.json().catch(() => ({}))
+        if (res.ok) tags = data.tags ?? []
+        else note = data.error || 'AI 暫時無法分析照片'
+      } catch (e) {
+        note = e.message || 'AI 暫時無法分析照片'
+      }
+    } else note = '讀不到照片內容'
+    if (id !== runId.current) return // 期間又換了照片，以新的為準
+    if (!tags.length) {
+      tags = [...SUGGEST_TAGS[species], ...(list.some((f) => f.type === 'video') ? ['#影片日常'] : [])]
+      note = `${note || 'AI 沒有找到合適的標籤'}，先提供常用標籤`
+    }
+    setSuggested(tags)
+    setAiNote(note)
+    setAnalyzing(false)
   }
+  const analyze = (list) => {
+    setAnalyzing(true)
+    setAiNote('')
+    runAnalysis(list)
+  }
+  // 編輯貼文：一打開就分析原本的照片
+  const editStarted = useRef(false)
+  useEffect(() => {
+    if (!editing || editStarted.current) return
+    editStarted.current = true
+    runAnalysis(itemsRef.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // 同一個檔案（檔名、大小、修改時間都一樣）不能重複放
+  const fileKey = (f) => `${f.name}|${f.size}|${f.lastModified}`
 
   const pick = (e) => {
     const chosen = [...(e.target.files || [])]
     e.target.value = ''
     const ok = []
+    const seen = new Set(items.map((it) => (it.file ? fileKey(it.file) : it.url)))
+    let dup = 0
+    let msg = ''
     for (const f of chosen) {
       const type = f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : null
       if (!type) continue
-      if (type === 'video' && f.size > MAX_VIDEO_MB * 1024 * 1024) {
-        setErr(`影片太大了，請選 ${MAX_VIDEO_MB} MB 以內的影片`)
+      if (seen.has(fileKey(f))) {
+        dup++
         continue
       }
+      if (type === 'video' && f.size > MAX_VIDEO_MB * 1024 * 1024) {
+        msg = `影片太大了，請選 ${MAX_VIDEO_MB} MB 以內的影片`
+        continue
+      }
+      seen.add(fileKey(f))
       ok.push({ file: f, url: URL.createObjectURL(f), type })
     }
     const room = MAX_FILES - items.length
-    if (ok.length > room) setErr(`每篇最多 ${MAX_FILES} 個，多的沒有加進來`)
-    else if (ok.length) setErr('')
+    if (ok.length > room) msg = `每篇最多 ${MAX_FILES} 個，多的沒有加進來`
+    else if (dup) msg = '無法加入重複的照片/影片'
+    setErr(msg)
     ok.slice(room).forEach((f) => URL.revokeObjectURL(f.url))
     const added = ok.slice(0, room)
     if (!added.length) return
     const next = [...items, ...added]
-    if (!items.length) analyze(next.some((f) => f.type === 'video'))
+    if (!items.length) analyze(next) // 第一次放照片就請 AI 推薦標籤
     setItems(next)
   }
 
   const removeAt = (i) => {
-    URL.revokeObjectURL(items[i].url)
+    if (items[i].file) URL.revokeObjectURL(items[i].url)
     const next = items.filter((_, j) => j !== i)
     setItems(next)
     if (!next.length) {
-      clearTimeout(timer.current)
+      runId.current++ // 照片都拿掉了，進行中的分析結果不用了
       setAnalyzing(false)
       setSuggested([])
+      setAiNote('')
     }
   }
 
-  // 用最新的已選清單計算（連續快速點也不會漏掉）
+  // 用最新的已選清單計算（連續快速點也不會漏掉）；超過上限時在「已選 10/10」旁邊提醒
+  const [tagFull, setTagFull] = useState(false)
   const toggleTag = (t) => {
     setTags((prev) => {
-      if (prev.includes(t)) return prev.filter((x) => x !== t)
+      if (prev.includes(t)) {
+        setTagFull(false)
+        return prev.filter((x) => x !== t)
+      }
       if (prev.length >= MAX_TAGS) {
-        setErr(`標籤最多 ${MAX_TAGS} 個`)
+        setTagFull(true)
         return prev
       }
-      setErr('')
+      setTagFull(false)
       return [...prev, t]
     })
   }
@@ -299,7 +516,7 @@ function Composer({ species, onPost, onClose }) {
     if (!items.length) return
     setSaving(true)
     try {
-      await onPost({ files: items.map((f) => f.file), tags })
+      await onPost({ items: items.map(({ file, url, type, emoji }) => ({ file, url, type, emoji })), tags })
     } catch {
       setErr('存不下這些檔案，換小一點的試試看')
       setSaving(false)
@@ -315,72 +532,76 @@ function Composer({ species, onPost, onClose }) {
   )
 
   return (
-    <Modal label="上傳新貼文" onClose={onClose} className="cm-composer">
+    <Modal label={editing ? '編輯貼文' : '上傳新貼文'} onClose={onClose} className="cm-composer">
       <form onSubmit={submit}>
-        <h2 className="cm-up-title">上傳</h2>
-
-        {/* 照片｜影片 */}
-        <div className="cm-seg" role="radiogroup" aria-label="要新增照片還是影片">
-          {[
-            ['image', '照片'],
-            ['video', '影片'],
-          ].map(([v, label]) => (
-            <button key={v} type="button" role="radio" aria-checked={mode === v} className={mode === v ? 'on' : ''} onClick={() => setMode(v)}>
-              {label}
+        {/* 預覽貼文：和真正的貼文同一種排版，只是小一點 */}
+        <article className="cm-post cm-preview">
+          <header className="cm-post-head">
+            <h2 className="cm-preview-title">{editing ? '編輯' : '上傳'}</h2>
+            <span className="cm-date">{items.length}/{MAX_FILES}</span>
+          </header>
+          {items.length === 0 ? (
+            <button type="button" className="cm-add-big" onClick={() => inputRef.current?.click()}>
+              <b aria-hidden="true">＋</b>
+              <span>點擊新增照片或影片</span>
+              <small>最多 {MAX_FILES} 個</small>
             </button>
-          ))}
-        </div>
-
-        {/* 五個格子：上二下三 */}
-        <div className="cm-slots">
-          {Array.from({ length: MAX_FILES }, (_, i) => {
-            const it = items[i]
-            return it ? (
-              <div key={it.url} className="cm-slot filled">
-                {it.type === 'video' ? <video src={it.url} muted playsInline /> : <img src={it.url} alt={`第 ${i + 1} 張`} />}
-                {it.type === 'video' && <span className="cm-play" aria-hidden="true">▶</span>}
-                <button type="button" className="cm-slot-del" onClick={() => removeAt(i)} aria-label={`移除第 ${i + 1} 個`}>×</button>
-              </div>
-            ) : (
-              <button key={`empty-${i}`} type="button" className="cm-slot" onClick={() => inputRef.current?.click()}>
-                <b aria-hidden="true">＋</b>
-                <span>點擊新增{mode === 'video' ? '影片' : '照片'}</span>
-              </button>
-            )
-          })}
-        </div>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={mode === 'video' ? 'video/*' : 'image/*'}
-          multiple={mode === 'image'}
-          hidden
-          onChange={pick}
-        />
-
-        {/* 已選的標籤 */}
-        <div className="cm-tag-sec">
-          <p className="cm-tag-label">
-            標籤選擇 <small>{tags.length}/{MAX_TAGS}</small>
-          </p>
-          {tags.length ? (
-            <div className="cm-chips">
-              {tags.map(chip)}
-            </div>
           ) : (
-            <p className="cm-hint">從下方推薦或搜尋點選標籤</p>
+            <div className={`cm-gallery n${items.length}`}>
+              {items.map((it, i) => (
+                <div key={it.url} className="cm-cell">
+                  {it.file ? (
+                    it.type === 'video' ? <video className="cm-media-el" src={it.url} muted playsInline /> : <img className="cm-media-el" src={it.url} alt={`第 ${i + 1} 張`} />
+                  ) : (
+                    // 編輯時原本的照片（假資料的檔案還沒放進資料夾時會顯示佔位圖）
+                    <Media item={{ src: it.url, type: it.type, emoji: it.emoji }} />
+                  )}
+                  {it.type === 'video' && <span className="cm-play" aria-hidden="true">▶</span>}
+                  <button type="button" className="cm-slot-del" onClick={() => removeAt(i)} aria-label={`移除第 ${i + 1} 個`}>×</button>
+                </div>
+              ))}
+              {items.length < MAX_FILES && (
+                <button type="button" className="cm-add-more" onClick={() => inputRef.current?.click()} aria-label="再新增照片或影片">
+                  ＋
+                </button>
+              )}
+            </div>
           )}
-        </div>
+          {/* 下方：愛心＋目前選的標籤（點標籤可以拿掉） */}
+          <footer className="cm-post-foot">
+            <span className="cm-like on" aria-hidden="true">
+              <Heart on />
+            </span>
+            {tags.length ? (
+              tags.map((t) => (
+                <button key={t} type="button" className="cm-tag cm-tag-btn" onClick={() => toggleTag(t)} aria-label={`拿掉標籤 ${t}`}>
+                  {t}
+                </button>
+              ))
+            ) : (
+              <span className="cm-hint small">從下方點選標籤</span>
+            )}
+          </footer>
+        </article>
+        {/* 照片相關的提醒（重複、太大、超過 5 個）放在預覽正下方 */}
+        {err && <p className="cm-err" role="alert">{err}</p>}
+        <input ref={inputRef} type="file" accept="image/*,video/*" multiple hidden onChange={pick} />
 
         {/* 自動推薦 */}
         <div className="cm-tag-sec">
-          <p className="cm-tag-label">自動推薦 Hashtag 標籤</p>
+          <p className="cm-tag-label">
+            自動推薦 Hashtag 標籤
+            {items.length > 0 && !analyzing && (
+              <button type="button" className="cm-reanalyze" onClick={() => analyze(items)}>
+                ↻ 重新推薦
+              </button>
+            )}
+          </p>
+          {aiNote && !analyzing && <p className="cm-hint ai-note">{aiNote}</p>}
           {analyzing ? (
-            <p className="cm-hint">🔍 正在分析照片內容…</p>
+            <p className="cm-hint">🔍 AI 正在看照片內容…</p>
           ) : suggested.length ? (
-            <div className="cm-chips">
-              {suggested.map(chip)}
-            </div>
+            <div className="cm-chips">{suggested.map(chip)}</div>
           ) : (
             <p className="cm-hint">新增照片或影片後，會依內容自動推薦標籤</p>
           )}
@@ -388,22 +609,25 @@ function Composer({ species, onPost, onClose }) {
 
         {/* 搜尋標籤庫 */}
         <div className="cm-tag-sec">
-          <label className="cm-tag-label" htmlFor="cm-tag-search">Hashtag 標籤搜尋</label>
+          <label className="cm-tag-label" htmlFor="cm-tag-search">
+            Hashtag 標籤搜尋 <small>已選 {tags.length}/{MAX_TAGS}</small>
+            {tagFull && (
+              <span className="cm-tag-warn" role="alert">
+                標籤最多 {MAX_TAGS} 個
+              </span>
+            )}
+          </label>
           <input id="cm-tag-search" className="cm-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="請輸入關鍵字" autoComplete="off" />
-          {q && (
-            results.length ? (
-              <div className="cm-chips">
-                {results.map(chip)}
-              </div>
+          {q &&
+            (results.length ? (
+              <div className="cm-chips">{results.map(chip)}</div>
             ) : (
               <p className="cm-hint">標籤庫裡沒有「{q}」相關的標籤</p>
-            )
-          )}
+            ))}
         </div>
 
-        {err && <p className="cm-err" role="alert">{err}</p>}
         <button type="submit" className="cm-btn cm-submit" disabled={!items.length || saving}>
-          {saving ? '上傳中…' : '確認上傳'}
+          {saving ? '儲存中…' : editing ? '儲存修改' : '確認上傳'}
         </button>
       </form>
     </Modal>
@@ -411,6 +635,7 @@ function Composer({ species, onPost, onClose }) {
 }
 
 // IndexedDB 存的貼文 → 畫面用的格式（舊版只有一個 blob 也能讀）
+// files 裡的每一個：上傳的檔案存 blob；編輯示範貼文時沿用的照片存 src（網址）
 function fromStored(p) {
   const files = p.files ?? [{ blob: p.blob, type: p.type }]
   return {
@@ -420,23 +645,52 @@ function fromStored(p) {
     likes: p.likes ?? 0,
     date: p.createdAt,
     mine: true,
-    media: files.map((f) => ({ src: URL.createObjectURL(f.blob), type: f.type?.startsWith('video') ? 'video' : 'image' })),
+    media: files.map((f) => ({
+      src: f.blob ? URL.createObjectURL(f.blob) : f.src,
+      type: f.type?.startsWith('video') ? 'video' : 'image',
+      emoji: f.emoji,
+    })),
   }
+}
+
+// 網址帶 ?post=貼文編號 時（別人分享的連結），一打開就顯示那篇
+const linkedPostId = () => new URLSearchParams(location.search).get('post')
+const findStaticPost = (id) => {
+  if (!id) return null
+  const f = FEED.find((p) => p.id === id)
+  if (f) return { post: f, tab: 0 }
+  const s = MY_SEED.find((p) => p.id === id)
+  return s ? { post: { ...s, mine: true, seed: true }, tab: 1 } : null
+}
+const clearLink = () => {
+  if (linkedPostId()) history.replaceState(null, '', location.pathname)
 }
 
 export default function Community() {
   const [petIdx] = useCurrentPet() // 自動推薦標籤的示範：依目前選的寵物是貓或狗
-  const [tab, setTab] = useState(0)
+  // 從分享連結打開：直接切到那篇貼文所在的分頁並放大
+  const [linked] = useState(() => findStaticPost(linkedPostId()))
+  const [tab, setTab] = useState(linked?.tab ?? 0)
   const [likes, setLikes] = useState(loadLikes)
-  const [lightbox, setLightbox] = useState(null) // { post, index }
+  const [lightbox, setLightbox] = useState(() => (linked ? { post: linked.post, index: 0 } : null)) // { post, index }
   const [showLiked, setShowLiked] = useState(false)
-  const [composing, setComposing] = useState(false)
+  const [composing, setComposing] = useState(false) // false／true（新貼文）／貼文物件（編輯）
   const [mine, setMine] = useState([])
 
-  // 讀取自己發布過的貼文
+  // 讀取自己發布過的貼文（分享連結指向自己上傳的貼文時，讀完再打開）
   useEffect(() => {
     let alive = true
-    loadMyPosts().then((list) => alive && setMine(list.map(fromStored)))
+    loadMyPosts().then((list) => {
+      if (!alive) return
+      const posts = list.map(fromStored)
+      setMine(posts)
+      const id = linkedPostId()
+      const own = id && posts.find((p) => p.id === id)
+      if (own) {
+        setTab(1)
+        setLightbox({ post: own, index: 0 })
+      }
+    })
     return () => {
       alive = false
     }
@@ -445,7 +699,7 @@ export default function Community() {
   useEffect(() => {
     mineRef.current = mine
   }, [mine])
-  useEffect(() => () => mineRef.current.forEach((p) => p.media.forEach((m) => URL.revokeObjectURL(m.src))), [])
+  useEffect(() => () => mineRef.current.forEach((p) => p.media.forEach((m) => m.src.startsWith('blob:') && URL.revokeObjectURL(m.src))), [])
 
   // 一開始就有的示範貼文也可以刪：記住刪掉了哪幾篇
   const [hiddenSeeds, setHiddenSeeds] = useState(() => {
@@ -474,41 +728,74 @@ export default function Community() {
   }, [])
 
   const openLightbox = useCallback((post, index) => setLightbox({ post, index }), [])
-  const closeLightbox = useCallback(() => setLightbox(null), [])
+  const closeLightbox = useCallback(() => {
+    clearLink() // 關掉後網址回到 /community，重新整理不會又跳出來
+    setLightbox(null)
+  }, [])
   const closeLiked = useCallback(() => setShowLiked(false), [])
   const closeComposer = useCallback(() => setComposing(false), [])
 
-  // 上傳時間自動用現在的時間
-  const post = async ({ files, tags }) => {
+  // 發布或儲存編輯：新貼文的上傳時間用現在；編輯沿用原本的時間和愛心數
+  const post = async ({ items, tags }) => {
+    const editing = typeof composing === 'object' ? composing : null
+    const files = await Promise.all(
+      items.map(async (it) => {
+        if (it.file) return { blob: it.file, type: it.file.type }
+        // 原本就有的照片：自己上傳的（blob: 網址）讀回檔案存起來；示範貼文的照片存網址
+        if (it.url.startsWith('blob:')) {
+          const blob = await (await fetch(it.url)).blob()
+          return { blob, type: blob.type || it.type }
+        }
+        return { src: it.url, type: it.type, emoji: it.emoji }
+      }),
+    )
     const entry = {
-      id: `u${Date.now()}`,
-      files: files.map((f) => ({ blob: f, type: f.type })),
+      id: editing && !editing.seed ? editing.id : newPostId(),
+      files,
       tags,
-      likes: 0,
-      createdAt: new Date().toISOString(),
+      likes: editing?.likes ?? 0,
+      createdAt: editing?.date ?? new Date().toISOString(),
     }
     await saveMyPost(entry)
-    setMine((list) => [fromStored(entry), ...list])
+    const saved = fromStored(entry)
+    if (editing?.seed) hideSeed(editing.id) // 編輯示範貼文：存成自己的貼文，原本那篇藏起來
+    setMine((list) => {
+      const old = list.find((p) => p.id === entry.id)
+      old?.media.forEach((m) => m.src.startsWith('blob:') && URL.revokeObjectURL(m.src))
+      return [saved, ...list.filter((p) => p.id !== entry.id)]
+    })
     setComposing(false)
     setTab(1)
   }
 
-  const remove = async (p) => {
-    if (!window.confirm('確定要刪除這篇貼文嗎？')) return
-    if (p.seed) {
-      const next = [...hiddenSeeds, p.id]
-      setHiddenSeeds(next)
+  const hideSeed = (id) => {
+    setHiddenSeeds((prev) => {
+      const next = [...prev, id]
       try {
         localStorage.setItem(HIDDEN_KEY, JSON.stringify(next))
       } catch {
         /* 存不了就算了 */
       }
+      return next
+    })
+  }
+
+  // 編輯：關掉放大圖，打開預先填好的編輯視窗
+  const edit = (p) => {
+    closeLightbox()
+    setComposing(p)
+  }
+
+  const remove = async (p) => {
+    if (!window.confirm('確定要刪除這篇貼文嗎？')) return
+    if (p.seed) {
+      hideSeed(p.id)
     } else {
       await deleteMyPost(p.id).catch(() => {})
-      p.media.forEach((m) => URL.revokeObjectURL(m.src))
+      p.media.forEach((m) => m.src.startsWith('blob:') && URL.revokeObjectURL(m.src))
       setMine((list) => list.filter((x) => x.id !== p.id))
     }
-    setLightbox(null)
+    closeLightbox()
   }
 
   // 左右滑切換「探索社群／我的貼文」
@@ -607,13 +894,22 @@ export default function Community() {
       )}
 
       {showLiked && <LikedSheet likes={likes} onLike={toggleLike} onOpen={openLightbox} onClose={closeLiked} />}
-      {composing && <Composer species={PETS[petIdx].species} onPost={post} onClose={closeComposer} />}
+      {composing && (
+        <Composer
+          key={typeof composing === 'object' ? composing.id : 'new'}
+          species={PETS[petIdx].species}
+          editing={typeof composing === 'object' ? composing : null}
+          onPost={post}
+          onClose={closeComposer}
+        />
+      )}
       {lightbox && (
         <Lightbox
           key={`${lightbox.post.id}-${lightbox.index}`}
           post={lightbox.post}
           start={lightbox.index}
           onClose={closeLightbox}
+          onEdit={lightbox.post.mine ? edit : undefined}
           onDelete={lightbox.post.mine ? remove : undefined}
         />
       )}
