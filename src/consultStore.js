@@ -1,6 +1,7 @@
 // 諮詢對話的資料與 AI 連線，放在頁面元件之外：
 // 切到其他分頁時諮詢頁會被關掉，但這裡的回答會繼續接收，回到諮詢頁就看得到結果
 import { useSyncExternalStore } from 'react'
+import { apiPost } from './apiClient.js'
 
 const storeKey = (petId) => `meow-consult-${petId}`
 let nextId = Date.now()
@@ -65,41 +66,9 @@ export function setViewing(petId) {
   if (petId && unread.delete(petId)) emit()
 }
 
-// ---------- 通行碼（雲端版）：第一次用時輸入一次，之後記在這支手機上 ----------
-const CODE_KEY = 'meow-access-code'
-const readCode = () => {
-  try {
-    return localStorage.getItem(CODE_KEY) || ''
-  } catch {
-    return ''
-  }
-}
-const saveCode = (c) => {
-  try {
-    if (c) localStorage.setItem(CODE_KEY, c)
-    else localStorage.removeItem(CODE_KEY)
-  } catch {
-    /* 存不了就每次輸入 */
-  }
-}
-
-// ---------- 對 /api/consult 送出並逐字接收 ----------
+// ---------- 對 /api/consult 送出並逐字接收（通行碼的處理在 apiClient.js） ----------
 async function streamConsult({ messages, petContext, signal, onText }) {
-  const post = (code) =>
-    fetch('/api/consult', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(code && { 'X-Access-Code': code }) },
-      body: JSON.stringify({ messages, petContext }),
-      signal,
-    })
-  let res = await post(readCode())
-  if (res.status === 401) {
-    const code = window.prompt(readCode() ? '通行碼不正確，請重新輸入：' : '請輸入通行碼（只要輸入一次）：')?.trim()
-    if (!code) throw new Error('需要通行碼才能使用 AI 功能。')
-    res = await post(code)
-    saveCode(res.status === 401 ? '' : code)
-    if (res.status === 401) throw new Error('通行碼不正確，下次送出時可以再輸入一次。')
-  }
+  const res = await apiPost('/api/consult', { messages, petContext }, signal)
   if (!res.ok) {
     const j = await res.json().catch(() => ({}))
     if (res.status === 404) throw new Error('找不到 AI 服務，請用 npm run dev 啟動 App。')
