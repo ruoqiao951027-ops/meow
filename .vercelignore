@@ -1,0 +1,10 @@
+# 不上傳到 Vercel 的檔案
+# 金鑰只放在 Vercel 的 Environment Variables，本機的 .env 檔一律不上傳
+.env
+.env.*
+!.env.example
+node_modules
+dist
+# 原始商品 Excel 只在本機轉檔用，網站不需要
+*.xlsx
+*.pdf

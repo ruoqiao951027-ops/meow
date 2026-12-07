@@ -14,6 +14,7 @@ const ANNOUNCEMENTS = [
   '填飽肚子世界最重要!!',
   '來量量我的體重~',
   '開心吃！快樂玩！舒服睡！',
+  '每天吃飽飽來簽到領積分!',
 ]
 
 const initial = {
@@ -23,12 +24,12 @@ const initial = {
   oral: 0,
   topical: 0,
   weight: '',
-  obs: { 嘔吐: false, 頻尿: false, 咳嗽: false },
+  obs: { 嘔吐: false, 咳嗽: false },
   obsCount: {}, // 觀察項目的次數（選填）
 }
 
 // 假資料：之後可接天氣 API
-const weather = { rain: 30, low: 20, high: 25, walk: '14:00 ~ 17:00', note: '趕快帶我去散步！晚上要下雨了 ><' }
+const weather = { rain: 30, low: 20, high: 25, walk: '14:00 ~ 17:00' }
 
 const MEAL_NAMES = ['第一餐', '第二餐', '第三餐']
 
@@ -42,7 +43,7 @@ function loadState(pet) {
     // obs 另外合併，舊資料也能補上新的預設觀察項目
     const obs = { ...initial.obs, ...saved.obs }
     // 已移除的預設項目：沒用過就從舊資料拿掉
-    if (obs.掉毛 === false && !saved.obsCount?.掉毛) delete obs.掉毛
+    for (const removed of ['掉毛', '頻尿']) if (obs[removed] === false && !saved.obsCount?.[removed]) delete obs[removed]
     // 餐數以寵物設定為準
     const meals = Array.from({ length: pet.meals }, (_, i) => Boolean(saved.meals?.[i]))
     return { ...fresh, ...saved, obs, meals }
@@ -82,22 +83,6 @@ function CatPaw({ className = 'paw' }) {
       <circle cx="18.4" cy="10.6" r="2.4" />
       <path d="M12 11.6c2.6 0 5.6 2.6 5.6 5.4 0 1.9-1.3 3-2.8 3-.8 0-1.3-.4-1.6-.4-.3 0-.6.6-1.2.6s-.9-.6-1.2-.6c-.3 0-.8.4-1.6.4-1.5 0-2.8-1.1-2.8-3 0-2.8 3-5.4 5.6-5.4z" />
     </svg>
-  )
-}
-
-function Counter({ value, onChange }) {
-  return (
-    <span className="counter">
-      <span className="counter-num">{value}</span>
-      <span className="counter-spin">
-        <button type="button" onClick={() => onChange(value + 1)} aria-label="增加">
-          <svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 5l4-4 4 4" /></svg>
-        </button>
-        <button type="button" onClick={() => onChange(Math.max(0, value - 1))} aria-label="減少">
-          <svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg>
-        </button>
-      </span>
-    </span>
   )
 }
 
@@ -171,8 +156,8 @@ function buildMonthlyFake(pet) {
     oral: Math.round((isDog ? 4 : 14) * per),
     topical: Math.round((isDog ? 2 : 8) * per),
     obs: isDog
-      ? { 嘔吐: Math.round(1 * per), 頻尿: 0, 咳嗽: Math.round(2 * per) }
-      : { 嘔吐: Math.round(3 * per), 頻尿: Math.round(2 * per), 咳嗽: Math.round(5 * per) },
+      ? { 嘔吐: Math.round(1 * per), 咳嗽: Math.round(2 * per) }
+      : { 嘔吐: Math.round(3 * per), 咳嗽: Math.round(5 * per) },
     weights,
   }
 }
@@ -492,16 +477,23 @@ function PetSheet({ pet, onConfirm, onReport, onMealDone }) {
                 onApply={applyVoice}
               />
             </div>
-            <div className="line-item">
-              <span>內服藥</span>
-              <Counter value={s.oral} onChange={(v) => set({ oral: v })} />
-              <span>次</span>
-            </div>
-            <div className="line-item">
-              <span>外用藥</span>
-              <Counter value={s.topical} onChange={(v) => set({ topical: v })} />
-              <span>次</span>
-            </div>
+            {/* 內服藥、外用藥、體重都直接用數字鍵盤輸入 */}
+            {[
+              ['oral', '內服藥'],
+              ['topical', '外用藥'],
+            ].map(([key, label]) => (
+              <label key={key} className="line-item weight">
+                <span>{label}</span>
+                <input
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={s[key] ? String(s[key]) : ''}
+                  placeholder="0"
+                  onChange={(e) => set({ [key]: Number(e.target.value.replace(/\D/g, '').slice(0, 2)) || 0 })}
+                />
+                <span>次</span>
+              </label>
+            ))}
             <label className="line-item weight">
               <span className="label-3">體重</span>
               <input
@@ -511,9 +503,6 @@ function PetSheet({ pet, onConfirm, onReport, onMealDone }) {
               />
               <span>kg</span>
             </label>
-            <button type="button" className="report-btn" onClick={() => onReport(pet, Object.keys(s.obs))}>
-              當月匯表
-            </button>
           </div>
           <div className="health-right">
             <div className="chips">
@@ -555,6 +544,9 @@ function PetSheet({ pet, onConfirm, onReport, onMealDone }) {
               <input value={newObs} onChange={(e) => setNewObs(e.target.value)} placeholder="自填" />
               <button type="submit" aria-label="新增觀察">+</button>
             </form>
+            <button type="button" className="report-btn" onClick={() => onReport(pet, Object.keys(s.obs))}>
+              當月匯表
+            </button>
           </div>
         </div>
 
@@ -572,7 +564,6 @@ function PetSheet({ pet, onConfirm, onReport, onMealDone }) {
           </p>
           <p>平均氣溫：<b>{weather.low}°C ~ {weather.high}°C</b></p>
           <p>最適合散步的時間：<b>{weather.walk}</b></p>
-          <p className="weather-note">★ {weather.note}</p>
         </div>
       </section>
   )

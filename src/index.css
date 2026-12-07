@@ -1,22 +1,90 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* 拿掉手機點擊時閃一下的灰色框（點擊高亮）；用鍵盤操作時的焦點框照樣保留 */
+html { -webkit-tap-highlight-color: transparent; }
+:focus:not(:focus-visible) { outline: none; }
 body { font-family: system-ui, "Noto Sans TC", sans-serif; background: #f2efe9; color: #333; }
+/* HDR 照片／影片照一般亮度顯示：iPhone 的 HDR 照片在 Safari 會特別亮、整個畫面跟著變灰（支援這個設定的瀏覽器才有效） */
+img, video { dynamic-range-limit: standard; }
 
+/* 每頁底部要留給分頁列的空間；日常、紀錄、諮詢頁用負的 margin 抵銷它，三個地方共用這個值 */
+:root { --content-pb: calc(96px + env(safe-area-inset-bottom)); }
 .app { max-width: 430px; min-height: 100vh; margin: 0 auto; background: #fff; }
-.content { padding: 20px 16px 80px; }
+.content { padding: 20px 16px var(--content-pb); }
 
+/* 底部分頁：五張彩色書籤並排貼齊，從「書邊」露出來，目前的分頁往上抽出 */
 .tabbar {
+  --book: 14px; /* 底部書邊的高度 */
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
   z-index: 40; /* 蓋在頁面內容之上；確認視窗等彈窗用 50 再蓋過它 */
-  width: 100%; max-width: 430px; display: flex;
-  padding-bottom: env(safe-area-inset-bottom);
-  background: #fff; border-top: 1px solid #eee;
+  width: 100%; max-width: 430px; height: calc(78px + env(safe-area-inset-bottom));
+  display: flex; align-items: flex-end; gap: 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  pointer-events: none; /* 抽出來的書籤上方空白可以點到後面的頁面 */
+}
+/* 書邊：蓋住沒選到的書籤下半部 */
+.tabbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+  height: calc(var(--book) + env(safe-area-inset-bottom));
+  background: #fffdfb; border-top: 1px solid #f0e4de;
+  box-shadow: 0 -3px 8px rgba(102, 82, 90, .08);
 }
 .tab {
-  flex: 1; display: flex; flex-direction: column; align-items: center;
-  padding: 8px 0; font-size: 11px; color: #999; text-decoration: none;
+  pointer-events: auto;
+  position: relative; z-index: 1;
+  flex: 1; height: 72px; margin-bottom: -2px;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding-top: 11px;
+  background: var(--c);
+  color: #7b6569; text-decoration: none;
+  font-family: "LXGW WenKai TC", system-ui, sans-serif; font-size: 12px;
+  transform: translateY(4px);
+  transition: transform .22s ease-out; /* 收回時順順往下，不彈跳 */
+  -webkit-tap-highlight-color: transparent;
 }
-.tab-icon { font-size: 20px; }
-.tab.active { color: #e07a3f; }
+.tab::after { /* 書籤邊緣淡淡的陰影，讓顏色有立體感 */
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,.05), transparent 18%, transparent 82%, rgba(0,0,0,.05));
+  pointer-events: none;
+}
+.tab-icon { font-size: 18px; line-height: 1.2; }
+.tab-label { font-weight: 700; }
+/* 目前所在的分頁：往上抽高（下端仍藏在書邊後面），抽出時帶一點彈性 */
+.tab.active { transform: translateY(-8px); color: #66525a; transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+.tab.active .tab-label { font-weight: 800; }
+.tab-dot {
+  position: absolute; top: 6px; right: calc(50% - 20px); z-index: 2;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #e05d6f; box-shadow: 0 0 0 2px var(--c);
+  animation: tab-dot .4s cubic-bezier(.34, 1.56, .64, 1);
+}
+@keyframes tab-dot { from { transform: scale(0); } }
+.tab:active:not(.active) { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .tab { transition: none; } }
+
+/* 左右滑換寵物後，新的那頁從滑動方向進來 */
+.swipe-in-left { animation: swipe-in-left .28s ease-out; }
+.swipe-in-right { animation: swipe-in-right .28s ease-out; }
+@keyframes swipe-in-left { from { transform: translateX(36px); opacity: .4; } }
+@keyframes swipe-in-right { from { transform: translateX(-36px); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .swipe-in-left, .swipe-in-right { animation: none; } }
+
+/* 隱藏捲軸（畫面一樣可以上下滑），看起來更像 App */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+
+/* 只支援直向：手機橫放時蓋一層提示（iPhone 不允許網頁鎖定方向，Android 主畫面 App 會自動鎖直向） */
+.rotate-tip { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .rotate-tip {
+    position: fixed; inset: 0; z-index: 200;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: #fbc4b6; color: #66525a;
+    font-family: "LXGW WenKai TC", system-ui, sans-serif; font-size: 18px; font-weight: 700;
+  }
+  .rotate-tip-icon { font-size: 44px; animation: rotate-tip 1.6s ease-in-out infinite; }
+}
+@keyframes rotate-tip { 0%, 20% { transform: rotate(90deg); } 60%, 100% { transform: rotate(0deg); } }
+@media (prefers-reduced-motion: reduce) { .rotate-tip-icon { animation: none; } }
 
 /* 健康、營養建議的提示文字：要清楚好讀，不能做成不起眼的小字 */
 .disclaimer {

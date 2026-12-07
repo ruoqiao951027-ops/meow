@@ -39,10 +39,9 @@ function demoDay(pet, i, date) {
   const yes = (p) => r() < p
   const between = (a, b) => a + Math.floor(r() * (b - a + 1))
   if (pet.species === 'cat') {
-    // Stacey：後兩週體重往下掉、頻尿變多、偶爾沒吃完
+    // Stacey：後兩週體重往下掉、嘔吐變多、偶爾沒吃完
     const late = i >= 14
-    const pee = late ? (yes(0.3 + (i - 14) * 0.05) ? between(1, 3) : 0) : yes(0.1) ? 1 : 0
-    const vomit = yes(0.07) ? 1 : 0
+    const vomit = late ? (yes(0.3 + (i - 14) * 0.04) ? between(1, 2) : 0) : yes(0.07) ? 1 : 0
     const meals = Array.from({ length: pet.meals }, (_, j) => !(i >= 20 && j === pet.meals - 1 && yes(0.45)))
     return {
       mood: late ? between(3, 4) : between(4, 5),
@@ -51,8 +50,8 @@ function demoDay(pet, i, date) {
       oral: yes(0.95) ? 1 : 0,
       topical: 0,
       weight: i % 3 === 0 ? ((late ? 4.6 - (i - 13) * 0.024 : 4.6) + (r() - 0.5) * 0.04).toFixed(2) : '',
-      obs: { 嘔吐: vomit > 0, 頻尿: pee > 0, 咳嗽: false },
-      obsCount: { ...(vomit && { 嘔吐: '1' }), ...(pee && { 頻尿: String(pee) }) },
+      obs: { 嘔吐: vomit > 0, 咳嗽: false },
+      obsCount: { ...(vomit && { 嘔吐: String(vomit) }) },
     }
   }
   // 年糕：體重慢慢上升、零食變多、最近又開始抓耳朵，耳朵藥水偶爾漏點
@@ -68,7 +67,7 @@ function demoDay(pet, i, date) {
     oral: yes(0.9) ? 1 : 0,
     topical,
     weight: i % 3 === 1 ? (8.3 + i * 0.02 + (r() - 0.5) * 0.06).toFixed(2) : '',
-    obs: { 嘔吐: vomit > 0, 頻尿: false, 咳嗽: false, 抓耳朵: scratch > 0 },
+    obs: { 嘔吐: vomit > 0, 咳嗽: false, 抓耳朵: scratch > 0 },
     obsCount: { ...(vomit && { 嘔吐: '1' }), ...(scratch && { 抓耳朵: String(scratch) }) },
   }
 }

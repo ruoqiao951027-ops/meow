@@ -1,0 +1,71 @@
+/* 開場畫面 */
+.splash {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 16px 8vh;
+  background: #fbc4b6;
+  color: #66525a;
+  font-family: "LXGW WenKai TC", system-ui, sans-serif;
+  overflow: hidden;
+  transition: opacity .45s ease;
+  cursor: pointer;
+}
+.splash.is-leaving { opacity: 0; pointer-events: none; }
+/* 字體還沒好之前先只顯示珊瑚色底，好了再一起出現、開始播動畫 */
+.splash:not(.is-ready) > * { visibility: hidden; }
+
+.splash-icon {
+  width: 132px; height: 132px; fill: #fff;
+  filter: drop-shadow(0 6px 14px rgba(228, 138, 150, .35));
+}
+.splash.is-ready .splash-icon { animation: sp-pop .6s cubic-bezier(.34, 1.56, .64, 1) both; }
+
+/* 每個字固定 1em 寬、間距 .25em → 毛的中心在 .5em、子的中心在 3em，小肉球用 em 對位 */
+.splash-title {
+  position: relative;
+  display: flex; gap: .25em;
+  margin-top: 26px;
+  font-size: 46px; font-weight: 700; line-height: 1.2; letter-spacing: 0;
+}
+.splash-title > span:not(.splash-hop) { display: inline-block; width: 1em; text-align: center; }
+
+.splash-sub {
+  margin-top: 12px;
+  font-size: 17px; letter-spacing: .12em; color: #7b6569;
+}
+
+/* 小肉球：從「毛」上方出現 → 跳到「子」 → 再跳出畫面 */
+.splash-hop {
+  --paw: .85em;
+  position: absolute; left: 0; bottom: calc(100% - .1em);
+  width: var(--paw); height: var(--paw);
+  transform: scale(0);
+}
+.splash.is-ready .splash-hop { transform: none; animation: sp-hop-x 2.1s .75s linear both; }
+.splash-hop-y { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; }
+.splash.is-ready .splash-hop-y { animation: sp-hop-y 2.1s .75s both; }
+.splash-hop-paw { display: block; width: 100%; height: 100%; fill: #e48a96; }
+
+@keyframes sp-hop-x {
+  0%, 30% { transform: translateX(calc(.5em - var(--paw) / 2)); }
+  55%, 64% { transform: translateX(calc(3em - var(--paw) / 2)); }
+  100% { transform: translateX(calc(3em + 55vw)); }
+}
+@keyframes sp-hop-y {
+  0% { transform: scale(0); animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+  14% { transform: scale(1); }
+  24% { transform: scale(1); animation-timing-function: ease-in-out; }
+  30% { transform: scale(1.12, .78); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } /* 蹲 */
+  42.5% { transform: translateY(-.8em) scale(.95, 1.08); animation-timing-function: cubic-bezier(.6, 0, .8, .4); } /* 最高點 */
+  55% { transform: translateY(0) scale(1.15, .8); animation-timing-function: ease-out; } /* 落地擠一下 */
+  60%, 62% { transform: scale(1); animation-timing-function: ease-in-out; }
+  66% { transform: scale(1.12, .78); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  80% { transform: translateY(-1em) rotate(14deg); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  100% { transform: translateY(3em) rotate(40deg); }
+}
+@keyframes sp-pop { from { transform: scale(.4); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-icon { animation: none; }
+  .splash-hop { display: none; }
+}

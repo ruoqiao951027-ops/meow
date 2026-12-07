@@ -7,6 +7,8 @@ import { candidatesText, matchFoods } from '../foodMatch.js'
 import { DATA_DATE, FLAG_LABEL, PRODUCTS, TYPE_LABEL, feedingText, findProduct, nutritionText, productUrl, rxLabel, speciesLabel } from '../data/royalCanin.js'
 import { healthStats, healthStatsText, recentSnackAvg } from '../healthReport.js'
 import HealthCard from './HealthCard.jsx'
+import { consumeSwipeDir, useSwipePet } from '../useSwipePet.js'
+import { clearChat, sendMessage, setViewing, stopReply, useChat } from '../consultStore.js'
 import Disclaimer, { DISCLAIMER } from '../Disclaimer.jsx'
 import './Consult.css'
 
@@ -90,18 +92,6 @@ function productSummary(p) {
     .join('\n')
 }
 
-const storeKey = (pet) => `meow-consult-${pet.id}`
-let nextId = Date.now()
-const uid = () => String(nextId++)
-
-function loadChat(pet) {
-  try {
-    return JSON.parse(localStorage.getItem(storeKey(pet))) ?? []
-  } catch {
-    return []
-  }
-}
-
 // 照片縮小成 JPEG 再送出，避免太大
 function fileToJpeg(file, max = 1280) {
   return new Promise((resolve, reject) => {
@@ -123,7 +113,6 @@ function fileToJpeg(file, max = 1280) {
     img.src = url
   })
 }
-const toApiImage = (dataUrl) => ({ media_type: 'image/jpeg', data: dataUrl.split(',')[1] })
 
 // ---------- 簡易 Markdown：### 標題、條列、**粗體**、緊急程度標籤 ----------
 const URGENCY = { '🔴': 'red', '🟠': 'orange', '🟡': 'yellow', '🟢': 'green' }
@@ -199,40 +188,6 @@ function AssistantBody({ text }) {
   )
 }
 
-// ---------- 對 /api/consult 送出並逐字接收 ----------
-async function streamConsult({ messages, petContext, signal, onText }) {
-  const res = await fetch('/api/consult', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages, petContext }),
-    signal,
-  })
-  if (!res.ok) {
-    const j = await res.json().catch(() => ({}))
-    if (res.status === 404) throw new Error('找不到 AI 服務，請用 npm run dev 啟動 App。')
-    throw new Error(j.error || `連線失敗（${res.status}）`)
-  }
-  const reader = res.body.getReader()
-  const dec = new TextDecoder()
-  let buf = ''
-  let error = ''
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buf += dec.decode(value, { stream: true })
-    let i
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i)
-      buf = buf.slice(i + 1)
-      if (!line.trim()) continue
-      const ev = JSON.parse(line)
-      if (ev.t === 'text') onText(ev.v)
-      else if (ev.t === 'error') error = ev.v
-    }
-  }
-  if (error) throw new Error(error)
-}
-
 // ---------- 下方三個功能格 ----------
 function FeatureTiles({ onFood, onPortion, onHealth, disabled }) {
   return (
@@ -240,17 +195,14 @@ function FeatureTiles({ onFood, onPortion, onHealth, disabled }) {
       <button type="button" className="c-tile t-coral" onClick={onFood} disabled={disabled}>
         <span className="c-tile-icon" aria-hidden="true">🥣</span>
         <span className="c-tile-title">飼料推薦</span>
-        <span className="c-tile-sub">依紀錄篩選皇家商品</span>
       </button>
       <button type="button" className="c-tile t-yellow" onClick={onPortion} disabled={disabled}>
         <span className="c-tile-icon" aria-hidden="true">⚖️</span>
         <span className="c-tile-title">份量計算</span>
-        <span className="c-tile-sub">分析成分算每餐份量</span>
       </button>
       <button type="button" className="c-tile t-blue" onClick={onHealth} disabled={disabled}>
         <span className="c-tile-icon" aria-hidden="true">📊</span>
         <span className="c-tile-title">健康週報</span>
-        <span className="c-tile-sub">分析趨勢＋看診小抄</span>
       </button>
     </nav>
   )
@@ -511,28 +463,23 @@ function suggestionsFor(pet) {
 }
 
 function ConsultChat({ pet, petIdx, onSwitchPet }) {
-  const [messages, setMessages] = useState(() => loadChat(pet))
+  const swipe = useSwipePet(petIdx, onSwitchPet)
+  const [enterDir] = useState(consumeSwipeDir)
+  // 對話存在 consultStore：離開這頁時回答會在背景繼續，回來就看得到
+  const { messages, busy } = useChat(pet.id)
   const [input, setInput] = useState('')
   const [images, setImages] = useState([])
-  const [busy, setBusy] = useState(false)
   const [focused, setFocused] = useState(false)
   const [portion, setPortion] = useState(false)
   const closePortion = useCallback(() => setPortion(false), [])
   const listRef = useRef(null)
-  const abortRef = useRef(null)
   const inputRef = useRef(null)
 
-  // 存檔：照片太大不存，只留張數
+  // 告訴 store 現在開著這隻的諮詢頁（回答完成就不用亮小紅點）
   useEffect(() => {
-    try {
-      const slim = messages
-        .filter((m) => !m.pending)
-        .map(({ images: imgs, ...m }) => (imgs?.length ? { ...m, imageCount: imgs.length } : m))
-      localStorage.setItem(storeKey(pet), JSON.stringify(slim.slice(-60)))
-    } catch {
-      /* 存不下就算了 */
-    }
-  }, [pet, messages])
+    setViewing(pet.id)
+    return () => setViewing(null)
+  }, [pet.id])
 
   // 有新內容時捲到最下面
   useEffect(() => {
@@ -540,47 +487,11 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [messages])
 
-  useEffect(() => () => abortRef.current?.abort(), [])
-
-  // hidden：送給 AI 但不顯示在對話裡的補充資料（例如候選商品清單）
-  // meta：掛在 AI 回答上的額外資料（例如健康週報卡片）
-  const send = async (text, imgs = [], hidden = '', meta = {}) => {
-    const t = text.trim()
-    if ((!t && imgs.length === 0) || busy) return
-    const userMsg = { id: uid(), role: 'user', text: t, images: imgs, ...(hidden && { hidden }) }
-    const aid = uid()
-    const history = [...messages, userMsg]
-    setMessages([...history, { id: aid, role: 'assistant', text: '', pending: true, ...meta }])
+  const send = (text, imgs = [], hidden = '', meta = {}) => {
+    if ((!text.trim() && imgs.length === 0) || busy) return
     setInput('')
     setImages([])
-    setBusy(true)
-
-    const ctrl = new AbortController()
-    abortRef.current = ctrl
-    const payload = history
-      .filter((m) => !m.error && (m.text || m.images?.length))
-      .map((m) => ({
-        role: m.role,
-        text: m.hidden ? `${m.text}\n\n${m.hidden}` : m.text,
-        images: (m.images || []).map(toApiImage),
-      }))
-
-    const patch = (fn) => setMessages((list) => list.map((m) => (m.id === aid ? fn(m) : m)))
-    try {
-      await streamConsult({
-        messages: payload,
-        petContext: buildPetContext(pet),
-        signal: ctrl.signal,
-        onText: (v) => patch((m) => ({ ...m, text: m.text + v })),
-      })
-      patch((m) => ({ ...m, pending: false }))
-    } catch (err) {
-      if (err.name === 'AbortError') patch((m) => ({ ...m, pending: false, text: m.text || '（已停止）', stopped: true }))
-      else patch((m) => ({ ...m, pending: false, error: true, text: err.message || '發生錯誤，請再試一次。' }))
-    } finally {
-      setBusy(false)
-      abortRef.current = null
-    }
+    sendMessage(pet.id, { text, images: imgs, hidden, meta, petContext: buildPetContext(pet) })
   }
 
   const pickImages = async (e) => {
@@ -590,10 +501,7 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
     setImages((p) => [...p, ...urls.filter(Boolean)])
   }
 
-  const clear = () => {
-    abortRef.current?.abort()
-    setMessages([])
-  }
+  const clear = () => clearChat(pet.id)
 
   const foodRecommend = () => {
     const matched = matchFoods(pet, buildPetContext(pet), Number(latestWeight(pet)) || null)
@@ -628,7 +536,7 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
   }
 
   return (
-    <div className="consult">
+    <div className={`consult ${enterDir ? `swipe-in-${enterDir}` : ''}`} {...swipe}>
       <div className="c-blobs" aria-hidden="true">
         <span className="blob b1" />
         <span className="blob b2" />
@@ -686,11 +594,14 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
               <div className={`c-bubble ${m.error ? 'is-error' : ''} ${m.report ? 'is-wide' : ''}`}>
                 {m.report && <HealthCard r={m.report} />}
                 {m.pending && !m.text ? (
-                  <span className="c-typing" aria-label="思考中">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
+                  <p className="c-thinking" role="status">
+                    小幫手思考中
+                    <span className="c-typing" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  </p>
                 ) : m.error ? (
                   <p>⚠️ {m.text}</p>
                 ) : (
@@ -766,7 +677,7 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
             }}
           />
           {busy ? (
-            <button type="button" className="c-send is-stop" onClick={() => abortRef.current?.abort()} aria-label="停止回答">
+            <button type="button" className="c-send is-stop" onClick={() => stopReply(pet.id)} aria-label="停止回答">
               ■
             </button>
           ) : (

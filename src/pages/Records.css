@@ -15,8 +15,8 @@
   position: relative;
   overflow: hidden;
   /* 抵銷 .content 的上下內距，讓背景一路鋪到畫面最底（tabbar 後面） */
-  margin: -20px -16px -80px;
-  padding: 16px 16px calc(74px + env(safe-area-inset-bottom));
+  margin: -20px -16px calc(-1 * var(--content-pb));
+  padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
   min-height: 100dvh;
   background: #fff;
   color: var(--ink);
@@ -233,23 +233,6 @@
   font: inherit; font-size: 15px; font-weight: 700;
 }
 
-/* 計數器 */
-.counter {
-  display: inline-flex; align-items: center; gap: 2px;
-  border-bottom: 1.5px solid var(--tan); padding: 0 0 1px 2px;
-}
-.counter-num {
-  min-width: 16px; text-align: center; font-family: "Nunito", sans-serif;
-  font-size: 15px; font-weight: 800; color: var(--ink-strong);
-}
-.counter-spin { display: flex; flex-direction: column; gap: 1px; }
-.counter-spin button {
-  width: 16px; height: 10px; padding: 0; border: none; border-radius: 3px; cursor: pointer;
-  background: transparent; display: grid; place-items: center;
-}
-.counter-spin button:active { background: var(--coral); }
-.counter-spin svg { width: 9px; height: 6px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
 /* 健康 */
 .health {
   display: flex; gap: 14px;
@@ -267,6 +250,7 @@
 .health-head .health-title { min-width: 0; margin: 0; }
 .label-3 { width: 3em; text-align: justify; text-align-last: justify; }
 .line-item { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--ink-strong); padding-left: 6px; }
+.weight input::placeholder { color: #cdbcb8; }
 .weight input {
   width: 48px; text-align: center; border: none; border-bottom: 1.5px solid var(--tan);
   background: transparent; font-family: "Nunito", sans-serif; font-size: 15px; font-weight: 800;
@@ -297,7 +281,8 @@
 
 /* 當月匯表按鈕 */
 .report-btn {
-  align-self: flex-start; margin: 2px 0 0 6px; padding: 4px 14px;
+  /* 放在自填下面，推到這一欄的最下方 */
+  align-self: flex-end; margin: auto 0 0; padding: 4px 14px;
   border: 1.5px solid var(--rose); border-radius: 99px; background: #fff; cursor: pointer;
   font-size: 13px !important; font-weight: 700; color: var(--rose) !important;
 }
@@ -373,4 +358,3 @@
 .rain { width: 34px; height: 34px; margin: 0 4px; stroke-linecap: round; }
 .rain .cloud { fill: #fff; stroke: var(--ink); stroke-width: 1.8; }
 .rain .drop { fill: none; stroke: #3a9fc0; stroke-width: 2; stroke-dasharray: 3 2.5; }
-.weather-note { margin-top: 6px; color: var(--rose); font-weight: 700; }
