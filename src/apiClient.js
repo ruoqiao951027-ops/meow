@@ -18,7 +18,8 @@ const saveCode = (c) => {
 }
 
 // 送出 JSON；通行碼不對或還沒輸入時問一次，對了就記住。回傳 fetch 的 Response
-export async function apiPost(path, body, signal) {
+// quiet：背景自動執行時用，不跳出輸入視窗
+export async function apiPost(path, body, signal, { quiet = false } = {}) {
   const post = (code) =>
     fetch(path, {
       method: 'POST',
@@ -27,9 +28,9 @@ export async function apiPost(path, body, signal) {
       signal,
     })
   let res = await post(readCode())
-  if (res.status === 401) {
+  if (res.status === 401 && !quiet) {
     const code = window.prompt(readCode() ? '通行碼不正確，請重新輸入：' : '請輸入通行碼（只要輸入一次）：')?.trim()
-    if (!code) throw new Error('需要通行碼才能使用 AI 功能。')
+    if (!code) throw new Error('需要通行碼才能使用這個功能。')
     res = await post(code)
     saveCode(res.status === 401 ? '' : code)
     if (res.status === 401) throw new Error('通行碼不正確，下次可以再輸入一次。')

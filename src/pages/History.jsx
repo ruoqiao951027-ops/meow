@@ -1,18 +1,18 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { PETS, historyKey, useCurrentPet } from '../petStore.js'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { historyKey, useCurrentPet, usePets } from '../petStore.js'
+import { seedList, spayOf } from '../petSeed.js'
+import { ageShort } from '../petContext.js'
 import { DOG } from './historyDogData.js'
-import { BIRTHS, CHECKUPS, DISEASES, INJURIES, MEDS, OTHERS, SPAY, VACCINES, VISITS } from './historyCatData.js'
 import { VoiceButton } from '../VoiceInput.jsx'
 import Disclaimer from '../Disclaimer.jsx'
 import { consumeSwipeDir, useSwipePet } from '../useSwipePet.js'
 import { parseDisease, parseInjury, parseMed, parseOther, parseVaccine, parseVisit } from '../voiceParse.js'
 import './History.css'
 
-const PetContext = createContext(PETS[0])
+const PetContext = createContext(null)
 const usePet = () => useContext(PetContext)
 const sk = historyKey
-// 貓用 historyCatData.js，狗用 historyDogData.js
-const seedFor = (pet, catSeed, dogKey) => (pet.species === 'dog' ? DOG[dogKey] : catSeed)
 const VACCINE_TYPES = {
   cat: ['狂犬病', '三合一', '五合一', '其他'],
   dog: ['狂犬病', '八合一', '十合一', '犬舍咳', '其他'],
@@ -54,18 +54,18 @@ const CAT_CALENDAR = {
   }),
 }
 
-// 某隻寵物某個月的假資料；生日那個月加上生日
+// 某隻寵物某個月的預設內容：示範寵物有假資料，其他寵物只有生日
 function monthSeed(pet, y, m) {
   const k = (d) => keyOf(y, m, d)
   const tpl = m === 11 ? 'winter' : 'normal'
-  const data = (pet.species === 'dog' ? DOG.calendar[tpl] : CAT_CALENDAR[tpl])(k)
+  const data = pet.demo ? (pet.species === 'dog' ? DOG.calendar[tpl] : CAT_CALENDAR[tpl])(k) : {}
   const birth = new Date(pet.birthday)
   if (birth.getMonth() === m) {
     const bd = k(birth.getDate())
     const age = y - birth.getFullYear()
     data[bd] = {
       events: [...(data[bd]?.events ?? []), { time: '', icon: '✨', title: `${pet.name} 生日！` }],
-      diary: data[bd]?.diary ?? `${age} 歲生日快樂！吃了一整份生日蛋糕，還想要。`,
+      ...(pet.demo && { diary: data[bd]?.diary ?? `${age} 歲生日快樂！吃了一整份生日蛋糕，還想要。` }),
     }
   }
   return data
@@ -200,8 +200,8 @@ function AiBox({ items, title = '✦ AI 判讀建議' }) {
 
 function CheckupVaccine() {
   const pet = usePet()
-  const [checkups, setCheckups] = useStoredList(sk(pet, 'meow-checkups'), seedFor(pet, CHECKUPS, 'checkups'))
-  const [vaccines, setVaccines] = useStoredList(sk(pet, 'meow-vaccines-v2'), seedFor(pet, VACCINES, 'vaccines'))
+  const [checkups, setCheckups] = useStoredList(sk(pet, 'meow-checkups'), seedList(pet, 'checkups'))
+  const [vaccines, setVaccines] = useStoredList(sk(pet, 'meow-vaccines-v2'), seedList(pet, 'vaccines'))
   const vaccineTypes = VACCINE_TYPES[pet.species]
   const [ckForm, setCkForm] = useState(null)
   const [vxForm, setVxForm] = useState(null)
@@ -305,7 +305,7 @@ function CheckupVaccine() {
 
 function Visits() {
   const pet = usePet()
-  const [visits, setVisits] = useStoredList(sk(pet, 'meow-visits'), seedFor(pet, VISITS, 'visits'))
+  const [visits, setVisits] = useStoredList(sk(pet, 'meow-visits'), seedList(pet, 'visits'))
   const [form, setForm] = useState(null)
 
   const save = (e) => {
@@ -427,8 +427,8 @@ function ReminderToggle({ on, onChange, disabled }) {
 
 function MedicalHistory({ onAddReminders, onRemoveReminders }) {
   const pet = usePet()
-  const [diseases, setDiseases] = useStoredList(sk(pet, 'meow-diseases'), seedFor(pet, DISEASES, 'diseases'))
-  const [meds, setMeds] = useStoredList(sk(pet, 'meow-meds'), seedFor(pet, MEDS, 'meds'))
+  const [diseases, setDiseases] = useStoredList(sk(pet, 'meow-diseases'), seedList(pet, 'diseases'))
+  const [meds, setMeds] = useStoredList(sk(pet, 'meow-meds'), seedList(pet, 'meds'))
   const [dForm, setDForm] = useState(null)
   const [mForm, setMForm] = useState(null)
   const [toast, setToast] = useState('')
@@ -444,7 +444,7 @@ function MedicalHistory({ onAddReminders, onRemoveReminders }) {
     if (on) {
       const evs = reminderEvents(med)
       onAddReminders(med.id, evs)
-      setToast(`已在行事曆加入 ${evs.length} 筆「${med.name}」提醒`)
+      setToast(`已在「紀錄」月曆加入 ${evs.length} 筆「${med.name}」提醒`)
     } else {
       onRemoveReminders(med.id)
       setToast(`已移除「${med.name}」的提醒`)
@@ -624,8 +624,8 @@ function YesNoPick({ yes }) {
 
 function Reproduction() {
   const pet = usePet()
-  const births = pet.species === 'dog' ? DOG.births : BIRTHS
-  const spay = pet.species === 'dog' ? DOG.spay : SPAY
+  const births = seedList(pet, 'births')
+  const spay = spayOf(pet)
   return (
     <>
       <p className="h-field"><span className="h-field-label">生育：</span><YesNoPick yes={births.length > 0} /></p>
@@ -644,7 +644,7 @@ function Reproduction() {
       ))}
 
       <p className="h-field h-gap"><span className="h-field-label">結紮：</span><YesNoPick yes={Boolean(spay)} /></p>
-      {spay && (
+      {spay?.date && (
         <div className="h-checkup">
           <div className="h-checkup-head">
             <span className="h-checkup-date">{spay.date}</span>
@@ -664,7 +664,7 @@ function Reproduction() {
 
 function Others() {
   const pet = usePet()
-  const [list, setList] = useStoredList(sk(pet, 'meow-others'), seedFor(pet, OTHERS, 'others'))
+  const [list, setList] = useStoredList(sk(pet, 'meow-others'), seedList(pet, 'others'))
   const [form, setForm] = useState(null)
 
   const save = (e) => {
@@ -737,7 +737,7 @@ function InjuryCard({ x }) {
 
 function InjurySurgery() {
   const pet = usePet()
-  const [list, setList] = useStoredList(sk(pet, 'meow-injuries'), seedFor(pet, INJURIES, 'injuries'))
+  const [list, setList] = useStoredList(sk(pet, 'meow-injuries'), seedList(pet, 'injuries'))
   const [form, setForm] = useState(null)
 
   const save = (e) => {
@@ -1014,7 +1014,7 @@ function DayDetail({ dateKey, month, day, weekday, entry, onAddEvent, onSaveDiar
 
 export default function History() {
   const [petIdx, setPetIdx] = useCurrentPet() // 與日常頁同步
-  const pet = PETS[petIdx]
+  const pet = usePets()[petIdx]
   return (
     <PetContext.Provider value={pet}>
       {/* key 換寵物時整頁重新載入該寵物的資料 */}
@@ -1024,9 +1024,10 @@ export default function History() {
 }
 
 function PetSwitch({ petIdx, onSwitchPet }) {
+  const pets = usePets()
   return (
-    <div className="h-pet-switch" role="tablist" aria-label="切換寵物">
-      {PETS.map((p, i) => (
+    <div className="h-pet-switch" data-no-swipe role="tablist" aria-label="切換寵物">
+      {pets.map((p, i) => (
         <button
           key={p.id}
           type="button"
@@ -1042,28 +1043,8 @@ function PetSwitch({ petIdx, onSwitchPet }) {
   )
 }
 
-function HistoryPage({ petIdx, onSwitchPet }) {
-  const pet = usePet()
-  const swipe = useSwipePet(petIdx, onSwitchPet)
-  const [enterDir] = useState(consumeSwipeDir)
-  const now = new Date()
-  const [view, setView] = useState({ y: now.getFullYear(), m: now.getMonth() })
-  const [selected, setSelected] = useState(null) // 一進頁面不預先展開任何日期
-  const [lastSel, setLastSel] = useState(null) // 最後點過的日期：收合動畫期間繼續顯示它的內容
-  const pickDay = (k) => {
-    const next = k === selected ? null : k
-    setSelected(next)
-    if (next) setLastSel(next)
-  }
-  const [showTop, setShowTop] = useState(false)
-
-  // 往下滑超過一段距離才顯示「回到最上方」
-  useEffect(() => {
-    const onScroll = () => setShowTop(window.scrollY > 300)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+// 行事曆的資料：紀錄頁的月曆、寵物資料頁的用藥提醒共用
+function useCalendar(pet) {
   const [data, setData] = useState(() => loadData(pet))
 
   useEffect(() => {
@@ -1073,22 +1054,6 @@ function HistoryPage({ petIdx, onSwitchPet }) {
       /* 忽略 */
     }
   }, [pet, data])
-
-  const { y, m } = view
-  const firstWeekday = new Date(y, m, 1).getDay()
-  const daysInMonth = new Date(y, m + 1, 0).getDate()
-  const todayKey = keyOf(now.getFullYear(), now.getMonth(), now.getDate())
-  const cells = [
-    ...Array(firstWeekday).fill(null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
-  ]
-  while (cells.length % 7) cells.push(null)
-
-  const shiftMonth = (delta) => {
-    const d = new Date(y, m + delta, 1)
-    setView({ y: d.getFullYear(), m: d.getMonth() })
-    setSelected(null)
-  }
 
   const addEvent = (k, ev) =>
     setData((p) => ({ ...p, [k]: { ...p[k], events: [...(p[k]?.events ?? []), ev] } }))
@@ -1115,19 +1080,82 @@ function HistoryPage({ petIdx, onSwitchPet }) {
       })
       return next
     })
-  const sectionCtx = { onAddReminders: addReminders, onRemoveReminders: removeReminders }
+  return { data, addEvent, saveDiary, addReminders, removeReminders }
+}
+
+function Blobs() {
+  return (
+    <div className="h-blobs" aria-hidden="true">
+      <svg className="h-blob coral" viewBox="0 0 200 160"><path d="M0 0h200c-6 40-40 52-78 58-44 7-58 44-82 86C28 162 10 160 0 156z" /></svg>
+      <svg className="h-blob yellow" viewBox="0 0 200 140"><path d="M0 0h200v128c-30 18-62 0-80-24C98 76 60 70 30 44 12 28 2 14 0 0z" /></svg>
+      <svg className="h-blob blue" viewBox="0 0 120 220"><path d="M120 0v220H40c-24-24-6-56 18-80 22-22 4-56 20-90C88 28 104 8 120 0z" /></svg>
+      <svg className="h-blob green" viewBox="0 0 200 110"><path d="M0 0c30 10 52 40 86 54 34 14 80 14 114 56H0z" /></svg>
+    </div>
+  )
+}
+
+function ToTop() {
+  const [showTop, setShowTop] = useState(false)
+
+  // 往下滑超過一段距離才顯示「回到最上方」
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 300)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  return (
+    <button
+      type="button"
+      className={`h-to-top ${showTop ? 'show' : ''}`}
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label="回到最上方"
+      tabIndex={showTop ? 0 : -1}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6" /></svg>
+    </button>
+  )
+}
+
+function HistoryPage({ petIdx, onSwitchPet }) {
+  const pet = usePet()
+  const swipe = useSwipePet(petIdx, onSwitchPet)
+  const [enterDir] = useState(consumeSwipeDir)
+  const now = new Date()
+  const [view, setView] = useState({ y: now.getFullYear(), m: now.getMonth() })
+  const [selected, setSelected] = useState(null) // 一進頁面不預先展開任何日期
+  const [lastSel, setLastSel] = useState(null) // 最後點過的日期：收合動畫期間繼續顯示它的內容
+  const pickDay = (k) => {
+    const next = k === selected ? null : k
+    setSelected(next)
+    if (next) setLastSel(next)
+  }
+  const { data, addEvent, saveDiary } = useCalendar(pet)
+
+  const { y, m } = view
+  const firstWeekday = new Date(y, m, 1).getDay()
+  const daysInMonth = new Date(y, m + 1, 0).getDate()
+  const todayKey = keyOf(now.getFullYear(), now.getMonth(), now.getDate())
+  const cells = [
+    ...Array(firstWeekday).fill(null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ]
+  while (cells.length % 7) cells.push(null)
+
+  const shiftMonth = (delta) => {
+    const d = new Date(y, m + delta, 1)
+    setView({ y: d.getFullYear(), m: d.getMonth() })
+    setSelected(null)
+  }
 
   const selDay = selected && selected.startsWith(`${y}-${pad(m + 1)}`) ? Number(selected.slice(8)) : null
 
   return (
+    <>
+      {/* 放在換寵物的動畫外面，左右滑時背景也不會動 */}
+      <Blobs />
     <div className={`history ${enterDir ? `swipe-in-${enterDir}` : ''}`} {...swipe}>
-      <div className="h-blobs" aria-hidden="true">
-        <svg className="h-blob coral" viewBox="0 0 200 160"><path d="M0 0h200c-6 40-40 52-78 58-44 7-58 44-82 86C28 162 10 160 0 156z" /></svg>
-        <svg className="h-blob yellow" viewBox="0 0 200 140"><path d="M0 0h200v128c-30 18-62 0-80-24C98 76 60 70 30 44 12 28 2 14 0 0z" /></svg>
-        <svg className="h-blob blue" viewBox="0 0 120 220"><path d="M120 0v220H40c-24-24-6-56 18-80 22-22 4-56 20-90C88 28 104 8 120 0z" /></svg>
-        <svg className="h-blob green" viewBox="0 0 200 110"><path d="M0 0c30 10 52 40 86 54 34 14 80 14 114 56H0z" /></svg>
-      </div>
-
       <header className="h-top">
         <h1 className="sr-only">{pet.name} 的紀錄</h1>
         <PetSwitch petIdx={petIdx} onSwitchPet={onSwitchPet} />
@@ -1199,24 +1227,65 @@ function HistoryPage({ petIdx, onSwitchPet }) {
         </div>
       )}
 
-      {/* 五個摺疊頁 */}
-      <div className="h-accs">
-        {SECTIONS.map((s) => (
-          <Accordion key={s.title} title={s.title} tone={s.tone}>
-            {typeof s.body === 'function' ? s.body(sectionCtx) : s.body}
-          </Accordion>
-        ))}
-      </div>
-
-      <button
-        type="button"
-        className={`h-to-top ${showTop ? 'show' : ''}`}
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        aria-label="回到最上方"
-        tabIndex={showTop ? 0 : -1}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6" /></svg>
-      </button>
+      <ToTop />
     </div>
+    </>
+  )
+}
+
+// 寵物資料頁：在日常頁點寵物名字進來，疾病、傷病、體檢等五個摺疊區
+export function PetHealth() {
+  const [petIdx] = useCurrentPet()
+  const pet = usePets()[petIdx]
+  return (
+    <PetContext.Provider value={pet}>
+      <PetHealthPage key={pet.id} />
+    </PetContext.Provider>
+  )
+}
+
+function PetHealthPage() {
+  const pet = usePet()
+  const navigate = useNavigate()
+  const fromRecords = useLocation().state?.fromRecords
+  const { addReminders, removeReminders } = useCalendar(pet)
+  const sectionCtx = { onAddReminders: addReminders, onRemoveReminders: removeReminders }
+
+  // 進來和離開都從最上面開始看
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    return () => window.scrollTo(0, 0)
+  }, [])
+
+  // 從日常頁點進來就退回上一頁；直接開網址的話改去日常頁
+  const back = () => (fromRecords ? navigate(-1) : navigate('/records', { replace: true }))
+
+  return (
+    <>
+      <Blobs />
+      <div className="history">
+        <header className="h-pet">
+          <button type="button" className="h-back" onClick={back} aria-label="返回日常">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          {pet.photo && <img className="h-pet-photo" src={pet.photo} alt="" />}
+          <div className="h-pet-info">
+            <h1 className="h-pet-name">{pet.name}</h1>
+            <p>{[pet.breed, ageShort(pet.birthday)].filter(Boolean).join('・')}</p>
+          </div>
+        </header>
+
+        {/* 五個摺疊頁 */}
+        <div className="h-accs">
+          {SECTIONS.map((s) => (
+            <Accordion key={s.title} title={s.title} tone={s.tone}>
+              {typeof s.body === 'function' ? s.body(sectionCtx) : s.body}
+            </Accordion>
+          ))}
+        </div>
+
+        <ToTop />
+      </div>
+    </>
   )
 }

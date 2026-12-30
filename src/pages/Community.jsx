@@ -21,7 +21,7 @@ function rocDate(iso) {
 // 自己的貼文顯示設定頁的暱稱
 const nickOf = (post) => post.nick ?? getNickname()
 
-// ---------- 一張照片／影片（檔案還沒放進資料夾時顯示粉彩佔位圖） ----------
+// ---------- 一張照片／影片（檔案還沒放進資料夾時顯示淺色佔位圖） ----------
 // natural：照片照原本的比例顯示（單張貼文用）；ratio：照片讀不到時佔位圖的比例
 function Media({ item, full = false, natural = false, ratio = 1 }) {
   const [broken, setBroken] = useState(false)
@@ -111,6 +111,24 @@ function PostCard({ post, liked, onLike, onOpen }) {
           <span key={t} className="cm-tag">{t}</span>
         ))}
       </footer>
+    </article>
+  )
+}
+
+// ---------- 探索社群的貼文：只有照片，角落一顆小愛心；暱稱、日期、hashtag 點進去才看得到 ----------
+function PhotoPost({ post, liked, onLike, onOpen }) {
+  return (
+    <article className="cm-photo" aria-label={`${nickOf(post)}的貼文`}>
+      <Gallery post={post} onOpen={onOpen} />
+      <button
+        type="button"
+        className={`cm-like cm-photo-like ${liked ? 'on' : ''}`}
+        onClick={() => onLike(post.id)}
+        aria-pressed={liked}
+        aria-label={liked ? '取消喜歡' : '喜歡'}
+      >
+        <Heart on={liked} />
+      </button>
     </article>
   )
 }
@@ -937,7 +955,7 @@ export default function Community() {
     for (const p of FEED) {
       const c = h[0] <= h[1] ? 0 : 1
       cols[c].push(p)
-      h[c] += (p.media.length === 1 ? 1 / (p.ratio ?? 1) : 1) + 0.45 // 0.45：上方暱稱列＋下方愛心列
+      h[c] += (p.media.length === 1 ? 1 / (p.ratio ?? 1) : 1) + 0.05 // 0.05：貼文之間的空隙
     }
     return cols
   }, [])
@@ -961,14 +979,14 @@ export default function Community() {
               {columns.map((col, ci) => (
                 <div key={ci} className="cm-col">
                   {col.map((p) => (
-                    <PostCard key={p.id} post={p} liked={likes.has(p.id)} onLike={toggleLike} onOpen={openLightbox} />
+                    <PhotoPost key={p.id} post={p} liked={likes.has(p.id)} onLike={toggleLike} onOpen={openLightbox} />
                   ))}
                 </div>
               ))}
             </div>
           </section>
 
-          {/* 我的貼文：和探索社群一樣的貼文框，左右兩軌 */}
+          {/* 我的貼文：有框的貼文（暱稱、愛心數、hashtag），左右兩軌 */}
           <section className={`cm-page ${tab === 1 ? 'on' : ''}`} aria-hidden={tab !== 1} inert={tab !== 1}>
             {myColumns[0].length === 0 ? (
               <p className="cm-empty">還沒有貼文～按右下角的「上傳新貼文」分享毛孩的照片吧！</p>

@@ -1,6 +1,6 @@
 // 社群頁假資料
 // 照片／影片放在 public/community/ 資料夾，檔名對應下面的 src（例如 public/community/f01-1.jpg）
-// 檔案還沒放進去時，會先顯示粉彩色的佔位圖
+// 檔案還沒放進去時，會先顯示淺色的佔位圖
 // 每篇最多 5 張；只有 1 張時用 ratio（寬/高）決定卡片形狀，讓兩欄有高有低
 
 const img = (name, emoji) => ({ src: `/community/${name}.jpg`, type: 'image', emoji })
