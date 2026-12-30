@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
-import { MAX_MEALS, addPet, updatePet, usePets } from '../petStore.js'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { MAX_MEALS, addPet, getPets, updatePet, usePets } from '../petStore.js'
 import { createInvite, deletePet, importPet, isShared, joinHome, leaveHome, lookupInvite, syncNow, useSyncState } from '../petSync.js'
 import { getNickname, setNickname } from '../profile.js'
+import Sheet from '../components/Sheet.jsx'
 import './Settings.css'
 
 const today = () => {
@@ -42,20 +43,6 @@ async function squarePhoto(file) {
   } finally {
     URL.revokeObjectURL(url)
   }
-}
-
-// 整頁視窗：標題 + 右上角 ✕
-function Sheet({ title, onClose, children }) {
-  return createPortal(
-    <div className="s-sheet" role="dialog" aria-modal="true" aria-label={title}>
-      <header className="s-sheet-head">
-        <h2>{title}</h2>
-        <button type="button" className="s-close" onClick={onClose} aria-label="關閉">✕</button>
-      </header>
-      {children}
-    </div>,
-    document.body,
-  )
 }
 
 // 膠囊切換（左右兩個選項）
@@ -169,7 +156,7 @@ function JoinHome({ onDone }) {
 function AddOwner({ onClose, onDone }) {
   const [tab, setTab] = useState('share')
   return (
-    <Sheet title="新增共同飼主" onClose={onClose}>
+    <Sheet className="s-sheet" label="新增共同飼主" onClose={onClose}>
       <Tabs options={[['share', '共享寵物資料'], ['join', '合併他人資料']]} value={tab} onChange={setTab} />
       {tab === 'share' ? <ShareCode /> : <JoinHome onDone={onDone} />}
     </Sheet>
@@ -186,7 +173,7 @@ function OwnerSheet({ shared, onClose, onDone }) {
     onDone('已儲存')
   }
   return (
-    <Sheet title="飼主資料" onClose={onClose}>
+    <Sheet className="s-sheet" label="飼主資料" onClose={onClose}>
       <form className="s-form" onSubmit={save}>
         <label className="s-field">
           <span>名稱</span>
@@ -303,7 +290,7 @@ function AddPet({ onClose, onDone }) {
   const [tab, setTab] = useState('new')
   const action = useAction()
   return (
-    <Sheet title="新增寵物" onClose={onClose}>
+    <Sheet className="s-sheet" label="新增寵物" onClose={onClose}>
       <Tabs options={[['new', '領養新寵物'], ['import', '從他人過繼']]} value={tab} onChange={setTab} />
       {tab === 'new' ? (
         <PetForm
@@ -330,10 +317,10 @@ function AddPet({ onClose, onDone }) {
   )
 }
 
-function PetDetail({ pet, shared, onClose, onDone }) {
+function PetDetail({ pet, shared, backClose, onClose, onDone }) {
   const [asking, setAsking] = useState(false)
   return (
-    <Sheet title={pet.name} onClose={onClose}>
+    <Sheet className="s-sheet" label={pet.name} onClose={onClose} backClose={backClose}>
       <p className="s-pet-id">寵物 ID <b>#{pet.code}</b></p>
       <p className="s-note center">把 ID 給別人，對方就能匯入一份 {pet.name} 的資料和紀錄。</p>
       <PetForm
@@ -389,7 +376,12 @@ function SyncStatus({ sync, shared }) {
 export default function Settings() {
   const pets = usePets()
   const sync = useSyncState()
-  const [open, setOpen] = useState(null) // 'owner' | 'add-owner' | 'add-pet' | 寵物物件
+  // 從詳細資料的「寵物設定」進來（?pet=）：直接打開那隻寵物
+  const [params, setParams] = useSearchParams()
+  const fromPet = params.get('pet')
+  const inApp = useLocation().state?.inApp
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(() => pets.find((p) => p.id === fromPet) ?? null) // 'owner' | 'add-owner' | 'add-pet' | 寵物物件
   const [done, setDone] = useState('')
   const shared = isShared(sync.home)
   const show = (what) => {
@@ -401,6 +393,10 @@ export default function Settings() {
     setDone(message)
     setOpen(null)
     syncNow({ quiet: true }).catch(() => {})
+    if (!fromPet) return
+    // 回到原本的詳細資料；寵物剛被刪掉的話就留在設定頁
+    if (inApp && getPets().some((p) => p.id === fromPet)) navigate(-1)
+    else setParams({}, { replace: true })
   }
   const sheet = { onClose: () => close(), onDone: close }
 
@@ -440,7 +436,7 @@ export default function Settings() {
       {open === 'owner' && <OwnerSheet shared={shared} {...sheet} />}
       {open === 'add-owner' && <AddOwner {...sheet} />}
       {open === 'add-pet' && <AddPet {...sheet} />}
-      {open?.id && <PetDetail pet={open} shared={shared} {...sheet} />}
+      {open?.id && <PetDetail pet={open} shared={shared} backClose={!fromPet} {...sheet} />}
     </div>
   )
 }

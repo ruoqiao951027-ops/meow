@@ -2,13 +2,14 @@
 .history {
   --coral: var(--p-red);
   --coral-soft: var(--p-red1);
-  --yellow: var(--p-gray);
+  --yellow: var(--p-gray2);
   --gold: var(--p-wine);
   --ink: var(--p-text2);
   --ink-strong: var(--p-text);
   --tan: var(--p-gray);
-  --diary: var(--p-gray2);
-  --lilac: var(--p-red2);
+  --diary: rgba(177, 178, 186, .3); /* 淺灰，半透明 */
+  --marker: var(--p-red2); /* 名字上的螢光筆、選到的寵物按鈕：淺紅 */
+  --lilac: var(--p-gray2);
   --lilac-strong: var(--p-wine);
   --pink: var(--p-red);
   --rose: var(--p-wine);
@@ -35,85 +36,87 @@
   overflow: hidden; pointer-events: none; z-index: 0;
 }
 .h-blob { position: absolute; display: block; }
-.h-blob.coral { top: 0; left: 0; width: 46%; fill: var(--p-red); }
-.h-blob.yellow { top: 0; right: 0; width: 42%; fill: var(--p-gray); }
-.h-blob.blue { bottom: 120px; right: 0; width: 22%; fill: var(--p-red3); }
+.h-blob.coral { top: 0; left: 0; width: 46%; fill: var(--p-red2); }
+.h-blob.yellow { top: 0; right: 0; width: 42%; fill: var(--p-gray2); }
+.h-blob.blue { bottom: 120px; right: 0; width: 22%; fill: var(--p-red2); }
 .h-blob.green { bottom: 50px; left: 0; width: 55%; fill: var(--p-gray2); }
 
 /* 標題列 */
-.h-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.h-top { display: flex; justify-content: center; margin-bottom: 12px; }
 .h-title {
   position: relative; isolation: isolate; margin-left: 4px; padding: 0 2px;
   font-size: 38px; font-weight: 400; line-height: 1; letter-spacing: .12em; color: var(--ink-strong);
 }
 .h-title::after {
   content: ""; position: absolute; left: -4px; right: 2px; bottom: 2px; height: 12px; z-index: -1;
-  background: var(--coral); border-radius: 99px 40px 99px 30px; transform: rotate(-2deg);
+  background: var(--p-red2); border-radius: 99px 40px 99px 30px; transform: rotate(-2deg);
 }
-/* 寵物切換 */
-.h-pet-switch {
-  display: flex; gap: 2px; padding: 3px; min-width: 0; overflow-x: auto; /* 寵物多的時候可以左右捲 */
-  background: #fff; border: 2px solid var(--ink); border-radius: 99px;
-}
-.h-pet-switch button {
-  flex: none; white-space: nowrap;
-  border: none; border-radius: 99px; cursor: pointer; padding: 4px 14px;
-  background: transparent; font-size: 17px !important; color: var(--muted) !important;
-  transition: background .2s, color .2s;
-}
-.h-pet-switch button:first-child { font-family: "Great Vibes", cursive; font-size: 22px !important; padding-block: 1px; }
-.h-pet-switch button.on { background: var(--coral); color: #fff !important; }
 .history .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 
 .h-month {
   display: flex; align-items: center; gap: 2px;
-  background: rgba(255, 255, 255, .85); border-radius: 99px; padding: 2px 4px;
+  background: rgba(255, 255, 255, .85); border-radius: 99px; padding: 2px 6px; white-space: nowrap;
 }
 .h-month button {
-  width: 28px; height: 28px; border: none; background: none; border-radius: 50%; cursor: pointer;
+  width: 36px; height: 36px; border: none; background: none; border-radius: 50%; cursor: pointer;
   font-size: 20px; line-height: 1; color: var(--ink) !important;
 }
 .h-month button:active { background: var(--coral-soft); }
-.h-month-label { font-family: "Nunito", sans-serif; font-size: 13px; color: var(--ink); }
-.h-month-label b { font-family: "LXGW WenKai TC", sans-serif; font-size: 22px; font-weight: 700; color: var(--ink-strong); }
+.h-month-label { min-width: 118px; text-align: center; font-family: "Nunito", sans-serif; font-size: 16px; color: var(--ink); }
+.h-month-label b { font-family: "LXGW WenKai TC", sans-serif; font-size: 26px; font-weight: 700; color: var(--ink-strong); }
 
 /* 月曆 */
 .h-cal {
-  display: grid; grid-template-columns: repeat(7, 1fr);
-  background: #fff; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden;
-  box-shadow: 0 4px 16px rgba(63, 64, 72, .1);
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  /* 左右貼齊畫面邊緣（抵銷 .history 的內距）；半透明，看得到後面的色塊 */
+  margin: 0 -16px; border: solid var(--ink); border-width: 2px 0; background: rgba(255, 255, 255, .6);
 }
 .h-wd {
-  padding: 6px 0 5px; text-align: center; font-size: 16px; color: var(--ink-strong);
+  padding: 6px 0 5px; text-align: center; font-size: 17px; color: var(--ink-strong);
   border-bottom: 2px solid var(--ink);
 }
 .h-wd:first-child, .h-wd:last-child { color: var(--rose); }
 .h-cell {
-  position: relative; height: 50px; border: none; padding: 0; background: #fff; cursor: pointer;
-  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  /* 高度跟著手機螢幕，讓整個月剛好填滿畫面（240px 是月份、星期、圖例和分頁列） */
+  position: relative; height: clamp(94px, calc((100dvh - 240px) / var(--rows)), 116px); border: none; padding: 0; background: none; cursor: pointer;
+  border-right: 1px solid rgba(63, 64, 72, .2); border-bottom: 1px solid rgba(63, 64, 72, .2);
   transition: background .15s;
 }
 .h-cell:nth-child(7n) { border-right: none; }
-.h-cell.empty { cursor: default; background: var(--p-gray1); }
+.h-cell.empty { cursor: default; }
 .h-cell.has-diary { background: var(--diary); }
-.h-cell.selected { background: var(--lilac); box-shadow: inset 0 0 0 2px var(--lilac-strong); }
+.h-cell.selected { background: rgba(252, 240, 242, .9); box-shadow: inset 0 0 0 2px var(--lilac-strong); }
 .h-num {
   position: absolute; top: 3px; left: 5px;
-  font-family: "Nunito", sans-serif; font-size: 11px; font-weight: 700; color: var(--ink);
+  font-family: "Nunito", sans-serif; font-size: 16px; font-weight: 700; color: var(--ink-strong);
 }
 .h-cell.today .h-num {
-  top: 2px; left: 3px; min-width: 18px; height: 18px; line-height: 18px; border-radius: 50%;
+  top: 2px; left: 3px; min-width: 24px; height: 24px; line-height: 24px; border-radius: 50%;
   background: var(--rose); color: #fff; text-align: center;
 }
-.h-icons { position: absolute; right: 4px; bottom: 3px; font-size: 17px; line-height: 1; letter-spacing: -3px; }
+/* 螢光筆畫過名字的感覺，和設定頁標題（.s-heading）同一種畫法 */
+.h-mark { position: relative; isolation: isolate; }
+.h-mark::after {
+  content: ""; position: absolute; left: -1px; right: -2px; bottom: 1px; height: 45%; z-index: -1;
+  background: var(--marker); border-radius: 99px 40px; transform: rotate(-1.5deg);
+}
+/* 行程：圖示＋寵物名字 */
+.h-chips { position: absolute; left: 2px; right: 1px; top: 28px; display: flex; flex-direction: column; gap: 3px; }
+.h-chip {
+  display: flex; align-items: center; gap: 1px; overflow: hidden; white-space: nowrap; text-align: left;
+  font-size: 12.5px; line-height: 17px; letter-spacing: -.4px; font-weight: 700; color: var(--ink-strong);
+}
+.h-chip i { flex: none; width: 14px; font-size: 12px; font-style: normal; letter-spacing: 0; text-align: center; }
+.h-chip-more { text-align: left; font-family: "Nunito", sans-serif; font-size: 12px; line-height: 14px; font-weight: 800; color: var(--ink); }
+@media (max-width: 350px) { .h-chip { font-size: 10px; } .h-chip i { width: 11px; font-size: 10px; } }
 
-.h-legend { display: flex; justify-content: flex-end; gap: 12px; margin: 6px 4px 12px; font-size: 11px; color: var(--ink); }
+.h-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; width: fit-content; margin: 8px 0 12px auto; padding: 3px 12px; border-radius: 99px; background: rgba(255, 255, 255, .85); font-size: 12px; color: var(--ink); }
 .h-legend span { display: inline-flex; align-items: center; gap: 4px; }
-.sw { display: inline-block; font-style: normal; }
-.sw.diary { width: 12px; height: 12px; border-radius: 3px; background: var(--diary); border: 1px solid var(--tan); }
-.sw.icon { font-size: 11px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.sw.tag { width: 16px; height: 8px; border-radius: 99px 40px; background: var(--marker); transform: rotate(-1.5deg); }
+.sw.diary { background: var(--diary); border: 1px solid var(--tan); }
 
 /* 日期描述框 */
 .h-detail {
@@ -122,7 +125,7 @@
 }
 /* 點日期：內容慢慢展開／收合；換到另一天時內容淡入 */
 .h-day-collapse {
-  display: grid; grid-template-rows: 0fr; opacity: 0;
+  display: grid; grid-template-rows: 0fr; opacity: 0; scroll-margin: 12px 0 100px; /* 捲進畫面時不要被分頁列蓋住 */
   transition: grid-template-rows .5s cubic-bezier(.4, 0, .2, 1), opacity .4s ease;
 }
 .h-day-collapse.open { grid-template-rows: 1fr; opacity: 1; }
@@ -144,17 +147,23 @@
 
 .h-event { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: 15px; color: var(--ink-strong); }
 .h-event-icon { font-size: 16px; }
-.h-event-name { font-family: "Great Vibes", cursive; font-size: 20px; color: var(--ink); }
+.h-tag { flex: none; padding: 0 2px; font-size: 15px; font-weight: 700; color: var(--ink-strong); }
+/* 選寵物：選到的是實心，其他是空心 */
+.h-pet-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.history .h-pet-pick .h-tag { min-height: 32px; padding: 2px 14px; border: 1.5px solid var(--marker); border-radius: 99px; font-size: 14px; font-weight: 700; color: var(--ink-strong); background: #fff; cursor: pointer; }
+.history .h-pet-pick .h-tag.on { background: var(--marker); }
+.h-diary-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .h-event-time { font-family: "Nunito", sans-serif; font-weight: 800; color: var(--rose); }
 
 .h-diary {
-  width: 100%; text-align: left; border: none; background: none; padding: 0; cursor: text;
+  width: 100%; text-align: left; border: none; background: none; padding: 0; cursor: pointer; text-decoration: none;
   white-space: pre-line; font-size: 15px !important; line-height: 1.7; color: var(--ink-strong) !important;
 }
 
 .h-add {
+  text-decoration: none;
   align-self: flex-start; padding: 6px 16px; border-radius: 99px; cursor: pointer;
-  border: 1.5px dashed var(--rose); background: var(--coral-soft);
+  border: 1.5px solid var(--rose); background: var(--coral-soft);
   font-size: 14px !important; font-weight: 700; color: var(--rose) !important;
 }
 .h-add.small { padding: 2px 12px; font-size: 12px !important; background: transparent; }
@@ -175,41 +184,6 @@
   font-size: 16px; padding: 0;
 }
 .h-icon-pick button.on { border-color: var(--rose); background: var(--coral-soft); }
-.h-form-actions { display: flex; justify-content: flex-end; gap: 6px; }
-.h-btn, .h-btn-ghost { padding: 5px 16px; border-radius: 99px; cursor: pointer; font-weight: 700; }
-.h-btn { border: none; background: var(--coral); color: #fff !important; }
-.h-btn-ghost { border: 1.5px solid var(--line); background: #fff; }
-
-/* 摺疊頁 */
-.h-accs { display: flex; flex-direction: column; gap: 10px; }
-.h-acc {
-  --tone: var(--rose); --tone-border: var(--p-red3);
-  border: 3px solid var(--tone-border); border-radius: 10px; background: #fff;
-}
-.h-acc.tone-yellow { --tone: var(--ink-strong); --tone-border: var(--yellow); }
-.h-acc-head {
-  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 10px 12px 10px 14px; border: none; background: none; cursor: pointer; text-align: left;
-  font-size: 17px !important; font-weight: 700; color: var(--tone) !important;
-}
-.h-acc-icon { width: 24px; height: 24px; flex: none; transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
-.h-acc-icon circle { fill: none; stroke: var(--tone); stroke-width: 1.8; }
-.h-acc-icon path { fill: var(--tone); }
-.h-acc.open .h-acc-icon { transform: rotate(180deg); }
-
-/* 0fr → 1fr 的高度動畫 */
-/* 收起 0.85 秒（要和 History.jsx 的 CLOSE_MS 一樣）、打開 0.7 秒；同一條曲線 */
-.h-acc-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .85s cubic-bezier(.65, 0, .35, 1); }
-.h-acc.open .h-acc-panel { grid-template-rows: 1fr; transition-duration: .7s; }
-.h-acc-inner { overflow: hidden; }
-.h-acc-body {
-  margin: 0 12px; padding: 10px 2px 14px;
-  border-top: 3px solid var(--tone-border);
-  display: flex; flex-direction: column; gap: 8px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .h-acc-panel, .h-acc-icon { transition: none; }
-}
 
 /* 預留欄位 */
 .h-field { display: flex; align-items: baseline; gap: 2px; font-size: 14px; }
@@ -222,7 +196,6 @@
   text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6;
 }
 /* 定期體檢 */
-.h-sub { font-size: 15px; font-weight: 700; color: var(--ink-strong); }
 .h-checkup { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; }
 .h-checkup-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .h-checkup-date { font-family: "Nunito", sans-serif; font-weight: 800; font-size: 14px; color: var(--rose); }
@@ -264,8 +237,7 @@ img.h-report-photo { object-fit: cover; }
 .h-reminders li { display: flex; gap: 5px; font-size: 12.5px; line-height: 1.45; color: var(--ink-strong); }
 
 /* 新增表單 */
-.h-add-block { align-self: stretch; text-align: center; }
-.h-card-form { border: 1.5px dashed var(--rose); border-radius: 12px; padding: 10px; background: var(--p-gray1); }
+.h-add-block { align-self: stretch; padding: 8px 16px; text-align: center; font-size: 15px !important; }
 .h-voice-row { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; color: var(--rose); margin-bottom: -2px; }
 .h-form select {
   flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 8px; outline: none;
@@ -347,23 +319,80 @@ img.h-report-photo { object-fit: cover; }
   transition: opacity .2s, transform .2s;
 }
 .history > .h-to-top.show { opacity: 1; transform: none; pointer-events: auto; }
-.h-to-top:active { background: var(--pink); }
+.h-to-top:active { background: var(--p-wine); }
 .h-to-top svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 .h-todo { padding: 8px 0; text-align: center; color: var(--muted); font-size: 13px; }
 
-/* 寵物多的時候，月份不要被擠成兩行 */
-.h-top { gap: 8px; }
-.h-month { flex: none; white-space: nowrap; }
 
-/* ---------- 寵物資料頁（日常頁點名字進來） ---------- */
-.h-pet {
-  display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 10px 14px 10px 8px;
-  background: #fff; border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 16px rgba(63, 64, 72, .1);
+/* ---------- 詳細資料（日常頁點名字進來）：樣式比照設定頁 ---------- */
+
+/* 選單 */
+.h-menu { border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 4px 16px rgba(63, 64, 72, .1); }
+.h-menu a {
+  display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 10px 14px;
+  font-size: 17px; font-weight: 700; color: var(--ink-strong); text-decoration: none; -webkit-tap-highlight-color: transparent;
 }
-.h-back { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: none; border-radius: 50%; background: none; cursor: pointer; }
-.h-back:active { background: var(--line); }
-.h-back svg { width: 24px; height: 24px; fill: none; stroke: var(--rose); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.h-pet-photo { flex: none; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 2px solid var(--ink); }
-.h-pet-info { flex: 1; min-width: 0; font-weight: 700; }
-.h-pet-name { font-family: "Great Vibes", cursive; font-size: 28px; font-weight: 400; line-height: 1.15; color: var(--ink-strong); overflow-wrap: anywhere; }
+.h-menu a + a { border-top: 1.5px solid var(--line); }
+.h-menu a:active { background: var(--p-red1); }
+.h-menu a > span:first-child { flex: 1; min-width: 0; }
+.h-menu-arrow { flex: none; font-size: 22px; font-weight: 400; line-height: 1; color: var(--ink); }
+
+/* 其中一頁：白底（標題列見 components/PageHead.css） */
+.h-sec-page { background: #fff; overflow: visible; }
+.h-sec-body { display: flex; flex-direction: column; gap: 8px; }
+
+/* 從月曆進來的新增頁：欄位放大，字 16px 以上 iPhone 才不會自動放大畫面 */
+.h-entry .h-sec-body { gap: 30px; }
+.h-entry-date { text-align: center; font-size: 17px; font-weight: 700; color: var(--rose); }
+.h-entry-date small { font-size: 14px; font-weight: 400; color: var(--ink); }
+.h-entry .h-form { gap: 14px; }
+.h-entry .h-form input[type="date"] { width: 156px; }
+.h-entry .h-form input[type="time"] { width: 150px; }
+.h-entry .h-icon-pick { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+.h-entry .h-icon-pick button { width: auto; height: 44px; font-size: 20px; }
+.history.h-entry .h-pet-pick .h-tag { min-height: 40px; padding: 2px 18px; font-size: 16px; }
+.h-entry-error { padding: 8px 12px; border-radius: 10px; background: var(--coral-soft); font-size: 14px; color: var(--ink-strong); }
+/* 紀錄種類 */
+.h-type-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.h-type-pick button {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 4px 13px; cursor: pointer;
+  border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-size: 15px; color: var(--ink-strong);
+}
+.h-type-pick button.on { border-color: var(--rose); background: var(--coral-soft); font-weight: 700; }
+/* 月曆當天的一筆看病、疫苗…… */
+.h-record { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 1.6; color: var(--ink-strong); }
+.h-record-type { flex: none; padding: 0 8px; border-radius: 99px; background: var(--coral-soft); font-size: 12.5px; font-weight: 700; }
+.h-step { display: flex; flex-direction: column; gap: 13px; }
+.h-label small { font-size: 12.5px; font-weight: 400; color: var(--ink); }
+.h-entry .h-form .h-label:not(:first-child) { margin-top: 16px; }
+/* 選單下方的兩個圖塊 */
+.h-menu-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.h-menu-tiles a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 104px; padding: 12px;
+  border: 2px solid var(--ink); border-radius: 14px; background: #fff; box-shadow: 0 4px 16px rgba(63, 64, 72, .1);
+  font-size: 17px; font-weight: 700; color: var(--ink-strong); text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+.h-menu-tiles a:active { background: var(--p-red1); }
+.h-menu-tiles span { font-size: 32px; line-height: 1.2; }
+/* 用藥：修改、刪除 */
+.h-med { position: relative; }
+.h-med-edit { display: grid; place-items: center; text-decoration: none; color: inherit; position: absolute; right: 10px; bottom: 8px; min-height: 28px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 99px; background: #fff; font-size: 12.5px !important; font-weight: 700; cursor: pointer; }
+.h-med-freq, .h-med .h-med-note:last-of-type { padding-right: 60px; }
+.h-med-start { flex: none; font-size: 14px; color: var(--ink); }
+.h-delete { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 6px; padding-top: 12px; border-top: 1.5px dashed var(--line); text-align: center; line-height: 1.6; color: var(--ink-strong); }
+.h-btn-delete { min-height: 36px; padding: 4px 18px; border: 1.5px solid var(--rose); border-radius: 99px; background: #fff; font-weight: 700; cursor: pointer; }
+.history .h-btn-delete { color: var(--p-wine); }
+.history .h-btn-delete.solid { background: var(--p-wine); color: #fff; }
+.h-entry .h-btn-delete { min-height: 44px; font-size: 15px; }
+a.h-record { width: 100%; text-decoration: none; }
+a.h-record > .h-menu-arrow { margin-left: auto; align-self: center; }
+.h-entry .h-form .h-freq-row input[type="number"] { width: 74px; }
+/* 一天吃好幾次的藥：每次的時間 */
+.h-doses { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.h-doses label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink); }
+.h-form .h-doses input[type="time"] { width: 100%; }
+/* 整頁畫面沒有下方導引列：底部不用留那麼多空間 */
+.app.full .history { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+.app.full .history.h-sec-page { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } /* 最後一項不會被「回到最上方」蓋住 */
+.app.full .history > .h-to-top, .app.full .h-toast { bottom: calc(24px + env(safe-area-inset-bottom)); }

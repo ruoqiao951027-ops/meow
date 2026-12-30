@@ -1,9 +1,9 @@
 /* 風格參考：Pet Shop 價目表 — 紅、深紅、灰、白（色票在 index.css）、手寫英文 */
 .records {
   --coral: var(--p-red);
-  --yellow: var(--p-gray);
-  --blue: var(--p-red3);
-  --green: var(--p-gray);
+  --yellow: var(--p-gray2);
+  --blue: var(--p-red2);
+  --green: var(--p-gray2);
   --ink: var(--p-text2);
   --ink-strong: var(--p-text);
   --tan: var(--p-gray);
@@ -14,10 +14,12 @@
 
   position: relative;
   overflow: hidden;
+  overflow: clip; /* 用 hidden 的話，下面的數字按鈕沒辦法停在分頁列上方 */
   /* 抵銷 .content 的上下內距，讓背景一路鋪到畫面最底（tabbar 後面） */
   margin: -20px -16px calc(-1 * var(--content-pb));
-  padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
-  min-height: 100dvh;
+  --dots-bottom: calc(88px + env(safe-area-inset-bottom)); /* 數字按鈕離畫面底部的距離：比下方分頁列高一點點 */
+  padding: 16px 16px var(--dots-bottom);
+  min-height: 100dvh; display: flex; flex-direction: column;
   background: #fff;
   color: var(--ink);
   font-family: "LXGW WenKai TC", "Nunito", system-ui, sans-serif;
@@ -28,7 +30,7 @@
 /* 按鈕文字預設白色；用 :where 讓各按鈕自己設定的顏色優先 */
 :where(.records) button { color: #fff; }
 /* 白底、淺底的按鈕維持深色字 */
-.records :is(.tile-add, .tile-minus, .report-close, .obs-add button, .notes .vi-mic) { color: inherit; }
+.records :is(.tile-add, .tile-minus, .obs-add button) { color: inherit; }
 
 /* ---------- 背景色塊 ---------- */
 /* 固定在畫面上：上下滑的時候只有內容移動，背景不動 */
@@ -37,30 +39,42 @@
   overflow: hidden; pointer-events: none; z-index: 0;
 }
 .blob { position: absolute; display: block; }
-.blob-coral { top: 0; left: 0; width: max(52%, 240px); /* 要蓋滿白色的日期 */ fill: var(--coral); }
+.blob-coral { top: 0; left: 0; width: max(52%, 240px); /* 要蓋滿白色的日期 */ fill: var(--p-red2); }
 .blob-yellow { top: 0; right: 0; width: 48%; fill: var(--yellow); }
 .blob-blue { bottom: 120px; right: 0; width: 22%; fill: var(--blue); }
-.blob-green { bottom: 50px; left: 0; width: 55%; fill: var(--p-gray2); }
+.blob-green { bottom: 50px; left: 0; width: 55%; fill: var(--green); }
 
 /* ---------- 寵物切換（左右滑 / 分頁按鈕） ---------- */
 .pet-pager {
   margin: -6px -16px 0; padding: 6px 0 10px; /* 留空間給卡片陰影 */
-  overflow: hidden; touch-action: pan-y;
+  flex: none; overflow: hidden; touch-action: pan-y;
 }
 .pet-track { display: flex; align-items: flex-start; transition: transform .35s cubic-bezier(.4, 0, .2, 1); }
 .pet-slide { flex: 0 0 100%; min-width: 0; padding: 0 16px; }
+.pet-slide[inert] { height: 0; } /* 頁面長度只看目前這隻，不會被別隻的長清單撐高 */
 @media (prefers-reduced-motion: reduce) {
   .pet-track { transition: none; }
 }
 .pet-dots { display: flex; justify-content: center; gap: 8px; margin-top: 2px; }
+/* 數字固定在分頁列上方一點點，內容多或少都在同一個位置 */
+.records > nav.pet-dots { position: sticky; bottom: var(--dots-bottom); margin-top: auto; z-index: 2; pointer-events: none; }
+/* 內容滑到數字後面時：鋪上由透明到白的漸層，數字以下的內容不能點 */
+.pet-dots::before, .pet-dots::after { content: ""; position: absolute; left: -16px; right: -16px; bottom: calc(-1 * var(--dots-bottom)); pointer-events: none; }
+.pet-dots::before { top: -36px; background: linear-gradient(rgba(255, 255, 255, 0), #fff 40px); opacity: 0; transition: opacity .2s; }
+.pet-dots::after { top: -6px; }
+.pet-dots.over::before { opacity: 1; }
+.pet-dots.over::after { pointer-events: auto; }
+/* 用鍵盤或點輸入框跳過去時，不要停在漸層後面 */
+.sheet :is(input, button) { scroll-margin-bottom: 150px; }
 .pet-dots button {
+  position: relative; z-index: 1; pointer-events: auto; box-shadow: 0 2px 8px rgba(63, 64, 72, .18);
   width: 22px; height: 22px; border-radius: 50%; cursor: pointer; padding: 0;
   border: 1.5px solid var(--line); background: #fff;
   font-family: "Nunito", sans-serif; font-size: 11px !important; font-weight: 800; color: var(--ink) !important;
   transition: background .2s, border-color .2s;
 }
 .pet-dots button.on { background: var(--coral); border-color: var(--coral); color: #fff !important; }
-.paw-deco { position: absolute; width: 20px; height: 20px; fill: var(--p-red3); }
+.paw-deco { position: absolute; width: 20px; height: 20px; fill: var(--p-red2); }
 .p1 { left: 4px; top: 46%; transform: rotate(-20deg); }
 .p2 { left: 10px; top: 52%; transform: rotate(15deg); width: 16px; }
 .p3 { right: 6px; top: 32%; transform: rotate(25deg); }
@@ -97,14 +111,14 @@
   flex: none; position: relative; isolation: isolate;
   margin-left: 4px; padding: 0 2px;
   display: flex; align-items: baseline; gap: 6px;
-  font-weight: 400; line-height: 1; color: #fff;
+  font-weight: 400; line-height: 1; color: var(--ink-strong);
 }
 .page-date { font-family: "Nunito", sans-serif; font-size: 34px; font-weight: 800; letter-spacing: .02em; }
 .page-weekday { font-size: 15px; font-weight: 700; }
 /* 螢光筆般的底線 */
 .page-title::after {
   content: ""; position: absolute; left: -4px; right: 2px; bottom: 2px; height: 12px; z-index: -1;
-  background: var(--p-wine); border-radius: 99px 40px 99px 30px; transform: rotate(-2deg);
+  background: var(--p-red2); border-radius: 99px 40px 99px 30px; transform: rotate(-2deg);
 }
 
 /* ---------- 一隻寵物的三張卡片：名字、餵食、小紀錄，各自獨立 ---------- */
@@ -151,16 +165,27 @@
 /* 半透明，稍微透出後面的背景；最後的數字越小越透 */
 .feed { background: rgba(255, 255, 255, .55); }
 .notes { background: rgba(255, 255, 255, .55); }
-.panel-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
-.panel-title {
-  min-width: 0; font-size: 17px; font-weight: 700; color: var(--ink-strong);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+/* 今天的預定事項：左邊打勾 */
+.todo { background: rgba(255, 255, 255, .55); }
+.todo-list { list-style: none; margin: -4px 0; }
+.todo-list label { display: flex; align-items: center; gap: 8px; min-height: 35px; font-size: 14px; line-height: 1.4; color: var(--ink-strong); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.todo-list input {
+  appearance: none; flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0 2px 0 0;
+  border: 2px solid var(--tan); border-radius: 7px; background: #fff; cursor: pointer;
 }
+.todo-list input:checked { border-color: var(--p-red); background: var(--p-red); } /* 和飯碗的勾勾同一個紅 */
+.todo-list input:checked::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.todo-list input:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.todo-icon { flex: none; font-size: 18px; }
+.todo-time { flex: none; font-family: "Nunito", sans-serif; font-weight: 800; color: var(--rose); }
+.todo-title { min-width: 0; overflow-wrap: anywhere; }
+.todo-list .done :is(.todo-title, .todo-time, .todo-icon) { opacity: .55; }
+.todo-list .done .todo-title { text-decoration: line-through; }
 
 /* 吃了一餐：左邊按鈕，右邊一餐一個飯碗，吃完裝滿 */
 .meal, .snack { display: flex; align-items: center; gap: 24px; min-height: 96px; padding: 12px 4px 12px 14px; }
 .meal-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.meal-full { margin-left: 8px; font-weight: 700; color: var(--p-wine); }
+.meal-full { margin-left: 8px; font-weight: 700; color: var(--p-red); }
 .bowls { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 2px; }
 .bowls li {
   position: relative; flex: 1 0 38px; max-width: 58px;
@@ -169,7 +194,7 @@
 .bowl { width: 100%; max-width: 34px; height: auto; }
 .bowl-body { fill: #fff; stroke: var(--muted); stroke-width: 2; }
 .bowl-rim { fill: #fff; stroke: var(--muted); stroke-width: 2; }
-.on .bowl-body, .on .bowl-rim { fill: var(--coral); stroke: var(--ink); }
+.on .bowl-body, .on .bowl-rim { fill: var(--p-red3); stroke: var(--p-wine); }
 .bowl-food { transform-origin: 50% 100%; animation: bowl-fill .35s ease-out; }
 .bowl-food path { fill: var(--p-gray); }
 .bowl-food circle { fill: var(--p-wine); }
@@ -178,7 +203,7 @@
 .on .bowl-name { color: var(--ink-strong); }
 .bowl-check {
   position: absolute; top: -3px; right: calc(50% - 21px); width: 14px; height: 14px; border-radius: 50%;
-  display: grid; place-items: center; background: #74ac6e; color: #fff; font-size: 9px; font-weight: 800; line-height: 1;
+  display: grid; place-items: center; background: var(--p-red); color: #fff; font-size: 9px; font-weight: 800; line-height: 1;
 }
 
 /* 圓章按鈕：實線外圈 + 再外一圈慢慢旋轉的長虛線 */
@@ -188,7 +213,7 @@
   position: relative;
   width: 92px; height: 92px; flex: none; border-radius: 50%; border: none; padding: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: var(--coral); color: var(--ink-strong) !important;
+  background: var(--coral); color: #fff !important;
   font-size: 17px !important; font-weight: 700; line-height: 1.25;
   box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ring);
   cursor: pointer; transition: transform .15s;
@@ -203,11 +228,11 @@
 }
 .stamp:active { transform: scale(.95); }
 .stamp.is-done { cursor: default; }
-.stamp-sm { width: 64px; height: 64px; font-size: 14px !important; }
+.stamp-sm { width: 64px; height: 64px; font-size: 16px !important; }
 .stamp-sm::before { inset: -11px; }
-.stamp-yellow { --ring: var(--p-red); --dash: var(--p-wine); background: var(--p-red); color: #fff !important; }
+.stamp-yellow { --ring: var(--yellow); --dash: var(--p-text2); background: var(--yellow); color: var(--ink-strong) !important; }
 .stamp-yellow::before { animation-direction: reverse; }
-.stamp-meal { --ring: var(--p-wine); --dash: var(--p-red); background: var(--p-wine); color: #fff !important; }
+.stamp-meal { --ring: var(--coral); --dash: var(--pink); background: var(--coral); }
 .stamp:disabled { cursor: default; transform: none; opacity: .45; }
 .stamp:disabled::before { animation: none; }
 @keyframes stamp-spin { to { transform: rotate(360deg); } }
@@ -246,7 +271,7 @@
 .checkin-gain { margin-top: 4px; font-size: 22px; font-weight: 800; color: var(--p-wine); }
 .checkin-bonus {
   display: inline-block; margin-top: 6px; padding: 3px 12px; border-radius: 99px;
-  background: var(--p-gray); font-size: 13px; font-weight: 700;
+  background: var(--p-gray2); font-size: 13px; font-weight: 700;
 }
 .checkin-points {
   margin: 12px auto 0; padding: 8px 12px; border-radius: 12px;
@@ -258,7 +283,7 @@
 .confirm-ok {
   display: block; margin: 16px auto 0; padding: 9px 36px;
   border: none; border-radius: 99px; cursor: pointer;
-  background: var(--coral); color: #fff;
+  background: var(--p-red); color: #fff;
   font: inherit; font-size: 15px; font-weight: 700;
 }
 /* 取消、確認並排 */
@@ -267,100 +292,60 @@
 .confirm-cancel { border: none; border-radius: 99px; cursor: pointer; background: var(--p-gray2); color: var(--ink-strong); }
 
 /* 日常小紀錄：點方塊加一次 */
-.notes .vi-mic { width: 32px; height: 32px; }
-.tiles { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0 8px; }
+.tiles { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
+/* 橫的長方形：左邊圖示和名稱、右邊次數；體重和自填同樣大小，排成左三右三 */
 .tile {
-  display: flex; flex-direction: column; border-radius: 12px; overflow: hidden;
-  background: #fff; border: 2px solid var(--line); color: var(--ink);
+  position: relative; display: flex; align-items: center; height: 37px; padding: 0 9px 0 0; border-radius: 12px; overflow: hidden;
+  background: #fff; border: 2px solid var(--line); color: var(--ink); font-size: 14px;
   transition: background .2s, border-color .2s;
 }
 .tile.on { background: var(--p-red2); border-color: var(--pink); color: var(--ink-strong); }
 .tile-add {
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 8px 2px 2px; border: none; background: none; cursor: pointer;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 100%;
+  padding: 0 0 0 9px; border: none; background: none; cursor: pointer; text-align: left;
 }
-.tile-icon { font-size: 26px; line-height: 1.2; transition: transform .15s; }
+.tile-add::after { content: ""; position: absolute; inset: 0; } /* 整格都能點（減號除外） */
+.tile-icon { flex: none; font-size: 19px; line-height: 1.2; transition: transform .15s; }
 .tile-add:active .tile-icon { transform: scale(1.2); }
 .tile-name {
-  max-width: 100%; font-size: 14px; font-weight: 700;
+  min-width: 0; font-weight: 700;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.tile-foot { display: flex; align-items: center; justify-content: center; gap: 3px; height: 34px; white-space: nowrap; font-size: 12px; }
-.tile-foot b { font-family: "Nunito", sans-serif; font-size: 16px; font-weight: 800; }
+.tile-foot { flex: none; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.tile-foot b { font-family: "Nunito", sans-serif; font-weight: 800; }
 .tile-minus {
-  flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; cursor: pointer;
-  background: #fff; font-family: "Nunito", sans-serif !important; font-size: 20px !important; font-weight: 800 !important; line-height: 1;
+  position: relative; z-index: 1; flex: none; width: 24px; height: 24px; padding: 0; border: none; border-radius: 50%; cursor: pointer;
+  background: #fff; font-family: "Nunito", sans-serif !important; font-size: 18px !important; font-weight: 800 !important; line-height: 1;
 }
-@media (max-width: 360px) { .tile.on .tile-unit { display: none; } }
-.notes-foot { display: flex; gap: 6px; }
-.weight {
-  flex: 1.2; min-width: 0; display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px;
-  background: #fff; border: 2px solid var(--line); border-radius: 12px;
-  font-size: 14px; font-weight: 700; color: var(--ink-strong); white-space: nowrap;
+@media (max-width: 385px) {
+  .tile.weight { gap: 3px; padding-left: 5px; }
+  .tile.on .tile-unit { display: none; }
+  .tile { padding-right: 6px; }
+  .tile-add { gap: 3px; padding-left: 5px; }
+  .tile-icon { font-size: 17px; }
+  .tile-foot { gap: 3px; }
 }
-.weight.on, .weight:focus-within { border-color: var(--pink); }
+@media (max-width: 340px) {
+  .tile-icon { font-size: 14px; }
+  .tile-minus { width: 22px; height: 22px; }
+  .tile-foot { gap: 2px; }
+}
+.notes-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* 體重：外觀和其他格一樣（.tile），只是右邊用打的 */
+.weight { gap: 6px; padding-left: 9px; cursor: text; }
+.weight:focus-within { border-color: var(--pink); }
 .weight input {
-  flex: 1; width: 0; min-width: 0; text-align: center; border: none; background: transparent; outline: none; padding: 0;
-  font-family: "Nunito", sans-serif; font-size: 18px; font-weight: 800; color: var(--ink-strong);
+  flex: 1; width: 0; min-width: 0; text-align: right; border: none; background: transparent; outline: none; padding: 0;
+  /* 字級要 16px，iPhone 點了才不會自動放大畫面；再縮成看起來 14px */
+  font-family: "Nunito", sans-serif; font-size: 16px; font-weight: 800; color: inherit; transform: scale(.875); transform-origin: right;
 }
 .weight input::placeholder { color: var(--p-mute); }
 
-/* 當月匯表按鈕 */
-.report-btn {
-  flex: none; margin-left: auto; height: 32px; padding: 0 12px;
-  border: 1.5px solid var(--rose); border-radius: 99px; background: #fff; cursor: pointer;
-  font-size: 13px !important; font-weight: 700; color: var(--rose) !important;
-}
-.report-btn:active { background: var(--p-red2); }
-
-/* 當月匯表視窗 */
-.report {
-  position: relative; width: min(360px, 100%); max-height: calc(100dvh - 48px); overflow-y: auto;
-  background: #fff; border-radius: 20px; padding: 18px 18px 16px;
-  box-shadow: 0 10px 30px rgba(63, 64, 72, .25);
-  color: var(--ink-strong); font-family: "LXGW WenKai TC", sans-serif;
-}
-.report-close {
-  position: absolute; top: 10px; right: 12px; width: 30px; height: 30px;
-  border: none; border-radius: 50%; background: var(--p-gray1); cursor: pointer; font-size: 14px;
-}
-.report-title { font-size: 22px; font-weight: 700; }
-.report-range { font-size: 12px; color: var(--ink); margin-top: 2px; }
-.report-h3 {
-  display: flex; align-items: baseline; justify-content: space-between;
-  margin: 16px 0 8px; font-size: 14px; font-weight: 700; color: var(--rose);
-}
-.report-delta { font-family: "Nunito", sans-serif; font-size: 13px; color: var(--ink-strong); }
-.report-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.report-tile {
-  display: flex; flex-direction: column; align-items: center; padding: 8px 4px 6px; border-radius: 14px;
-}
-.report-tile.t-yellow { background: var(--p-gray1); }
-.report-tile.t-coral { background: var(--p-red1); }
-.report-tile small { font-size: 12px; color: var(--ink); }
-.report-tile b { font-family: "Nunito", sans-serif; font-size: 26px; font-weight: 800; line-height: 1.2; }
-.report-tile span { font-size: 11px; color: var(--ink); }
-.report-obs { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
-.report-obs li {
-  display: flex; align-items: baseline; gap: 4px;
-  border: 1.5px solid var(--line); border-radius: 99px; padding: 3px 12px; font-size: 13px;
-}
-.report-obs b { font-family: "Nunito", sans-serif; font-size: 15px; }
-
-/* 體重折線圖 */
-.wchart { display: block; width: 100%; height: auto; touch-action: none; }
-.wchart-grid { stroke: var(--p-gray2); stroke-width: 1; }
-.wchart-axis { font-family: "Nunito", sans-serif; font-size: 9px; fill: var(--ink); }
-.wchart-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
-.wchart-line { fill: none; stroke: var(--p-wine); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.wchart-dot { fill: var(--p-wine); stroke: #fff; stroke-width: 2; }
-.wchart-tip rect { fill: var(--ink-strong); }
-.wchart-tip text { font-family: "Nunito", sans-serif; font-size: 9.5px; font-weight: 700; fill: #fff; }
 .sr-only {
   position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 }
-.obs-add { flex: 1; min-width: 0; display: flex; height: 40px; background: #fff; border-radius: 12px; overflow: hidden; border: 2px solid var(--line); }
+.obs-add { min-width: 0; display: flex; height: 37px; background: #fff; border-radius: 12px; overflow: hidden; border: 2px solid var(--line); }
 .obs-add:focus-within { border-color: var(--pink); }
 /* 16px：iPhone 點輸入框才不會自動放大畫面 */
 .obs-add input {

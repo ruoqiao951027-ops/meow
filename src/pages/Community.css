@@ -1,9 +1,9 @@
 /* 社群頁：配色在 index.css */
 .community {
   --coral: var(--p-red);
-  --yellow: var(--p-gray);
-  --blue: var(--p-red3);
-  --green: var(--p-gray);
+  --yellow: var(--p-gray2);
+  --blue: var(--p-red2);
+  --green: var(--p-gray2);
   --ink: var(--p-text2);
   --ink-strong: var(--p-text);
   --rose: var(--p-wine);
@@ -90,7 +90,7 @@
   font-family: "Nunito", sans-serif; font-size: 12px; font-weight: 800; color: var(--ink-strong) !important;
 }
 .cm-like svg { width: 17px; height: 17px; fill: none; stroke: var(--ink-strong); stroke-width: 1.9; }
-.cm-like.on svg, .cm-fab svg.on, .cm-modal-title svg { fill: var(--rose); stroke: var(--rose); }
+.cm-like.on svg, .cm-fab svg.on, .cm-modal .page-head svg { fill: var(--rose); stroke: var(--rose); }
 .cm-like.on svg { animation: cm-pop .35s cubic-bezier(.34, 1.56, .64, 1); }
 @keyframes cm-pop { 40% { transform: scale(1.35); } }
 
@@ -116,33 +116,9 @@
 
 .cm-cam { width: 18px; height: 18px; fill: none; stroke: var(--ink-strong); stroke-width: 1.8; stroke-linejoin: round; }
 
-/* ---------- 彈出視窗 ---------- */
-.cm-backdrop {
-  --coral: var(--p-red); --ink: var(--p-text2); --ink-strong: var(--p-text); --rose: var(--p-wine); --line: var(--p-gray2); --muted: var(--p-mute);
-  position: fixed; inset: 0; z-index: 60;
-  display: grid; place-items: center; padding: 20px 12px;
-  background: rgba(63, 64, 72, .4);
-  font-family: "LXGW WenKai TC", system-ui, sans-serif; color: var(--ink);
-  animation: cm-fade .2s ease;
-}
-.cm-modal {
-  position: relative; width: min(100%, 400px); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain;
-  padding: 18px 14px 14px; border-radius: 20px; background: #fff;
-  box-shadow: 0 10px 30px rgba(63, 64, 72, .25);
-  animation: cm-up .25s ease;
-}
-.cm-modal button { font: inherit; color: inherit; }
-.cm-close {
-  position: absolute; top: 10px; right: 10px; z-index: 2;
-  width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .9); cursor: pointer;
-  font-size: 14px; color: var(--ink-strong) !important; box-shadow: 0 1px 4px rgba(0, 0, 0, .1);
-}
-.cm-modal-title { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 17px; font-weight: 800; color: var(--ink-strong); }
-.cm-modal-title svg { width: 18px; height: 18px; }
+/* 喜歡的內容、上傳貼文（整頁，外框見 components/PageHead.css） */
+.cm-modal .page-head svg { width: 18px; height: 18px; }
 .cm-empty { padding: 24px 8px; text-align: center; font-size: 14px; color: var(--muted); line-height: 1.7; }
-
-/* 喜歡的內容：雙軌，每軌各自往下接（最新按愛心的在左上） */
-.cm-liked { width: min(100%, 420px); height: calc(100dvh - 40px); }
 
 /* ---------- 放大看照片 ---------- */
 .cm-lightbox {
@@ -157,8 +133,7 @@
 .cm-lb-stage { display: grid; place-items: center; width: 100%; max-width: 430px; height: 72dvh; padding: 0 8px; }
 .cm-lb-stage .cm-media-el { max-width: 100%; max-height: 72dvh; width: auto; height: auto; border-radius: 8px; animation: cm-fade .25s ease; }
 .cm-lb-close {
-  position: absolute; z-index: 4; top: calc(14px + env(safe-area-inset-top)); right: max(12px, calc(50% - 215px + 12px));
-  width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .15); color: #fff; font-size: 16px; cursor: pointer;
+  position: absolute; z-index: 4; top: calc(11px + env(safe-area-inset-top)); right: max(16px, calc(50% - 215px + 16px));
 }
 /* 照片中間左右兩側的箭頭：看得到的圓圈小（不擋照片），可以按的範圍大（透明的長條） */
 .cm-lb-arrow {
@@ -206,9 +181,9 @@
 /* 右邊預留關閉鈕（✕）的位置，按鈕不會疊到它；放不下時自動換行 */
 .cm-lb-top {
   position: absolute; z-index: 3;
-  top: calc(14px + env(safe-area-inset-top));
+  top: calc(16px + env(safe-area-inset-top));
   left: max(12px, calc(50% - 215px + 12px));
-  right: max(52px, calc(50% - 215px + 52px)); /* ✕ 36px＋邊距 */
+  right: max(66px, calc(50% - 215px + 66px)); /* ✕ 44px＋邊距 */
   display: flex; flex-wrap: wrap; gap: 5px;
 }
 .cm-lb-btn {
@@ -225,8 +200,6 @@
 }
 
 /* ---------- 上傳新貼文 ---------- */
-.cm-composer { padding: 44px 12px 18px; }
-
 /* 預覽貼文：和真正的貼文同一種排版，只是小一點 */
 .cm-preview { width: min(100%, 330px); margin: 0 auto; }
 .cm-preview-title { font-size: 15px; font-weight: 800; color: var(--ink-strong); }
@@ -256,8 +229,8 @@
 }
 
 /* 標籤 */
-.cm-tag-sec { margin-top: 14px; }
-.cm-tag-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 800; color: var(--ink-strong); }
+.cm-tag-sec { margin-top: 26px; }
+.cm-tag-label { flex-wrap: wrap; margin-bottom: 10px; }
 .cm-tag-label small { margin-left: 4px; font-family: "Nunito", sans-serif; font-size: 11px; color: var(--muted); }
 .cm-hint { font-size: 12.5px; color: var(--muted); }
 .cm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -273,23 +246,17 @@
 }
 .cm-hint.ai-note { margin-bottom: 6px; font-size: 11.5px; color: var(--p-text2); }
 .cm-tag-warn { margin-left: 8px; font-size: 11.5px; font-weight: 700; color: var(--p-wine); }
-.cm-chip.on { border-color: var(--p-red3); background: var(--p-red1); color: var(--p-wine) !important; font-weight: 700; }
+.cm-chip.on { border-color: var(--p-red2); background: var(--p-red1); color: var(--p-wine) !important; font-weight: 700; }
 .cm-search {
-  width: 100%; margin-bottom: 8px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 10px; outline: none;
-  background: #fff; font: inherit; font-size: 14px; color: var(--ink-strong);
+  width: 100%; margin-bottom: 8px; font: inherit;
 }
 .cm-search::placeholder { color: var(--muted); }
-.cm-search:focus { border-color: var(--coral); }
 
 .cm-err { margin-top: 10px; font-size: 13px; color: var(--p-wine); text-align: center; }
-.cm-btn { min-width: 100px; padding: 8px 18px; border: 0; border-radius: 99px; background: var(--rose); color: #fff !important; font-weight: 700; cursor: pointer; }
-/* 確認上傳：還沒放任何照片／影片時是灰的 */
-.cm-submit { display: block; width: 180px; margin: 18px auto 0; padding: 10px 0; font-size: 15px; }
-.cm-btn:disabled { background: var(--p-gray2); color: #fff !important; cursor: default; }
+.cm-submit { display: block; margin: 26px auto 0; }
 
 @keyframes cm-fade { from { opacity: 0; } }
-@keyframes cm-up { from { transform: translateY(12px) scale(.97); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .cm-track, .cm-tab-line, .cm-backdrop, .cm-modal, .cm-lightbox, .cm-lb-stage .cm-media-el { transition: none; animation: none; }
+  .cm-track, .cm-tab-line, .cm-lightbox, .cm-lb-stage .cm-media-el { transition: none; animation: none; }
   .cm-like.on svg { animation: none; }
 }

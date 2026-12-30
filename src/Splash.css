@@ -3,8 +3,8 @@
   position: fixed; inset: 0; z-index: 100;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 0 16px 8vh;
-  background: var(--p-red2);
-  color: var(--p-wine);
+  background: #f8d9de; /* 要和 main_icon.webp 的底色一樣 */
+  color: var(--p-text);
   font-family: "LXGW WenKai TC", system-ui, sans-serif;
   overflow: hidden;
   transition: opacity .45s ease;

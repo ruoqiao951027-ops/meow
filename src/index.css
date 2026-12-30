@@ -1,14 +1,14 @@
-/* 全 App 共用色票：主色是 --p-red、--p-wine、--p-gray 和白色，其餘是同色系的深淺。要換色只改這裡 */
+/* 全 App 共用色票：主色是 --p-red、--p-wine、--p-gray 和白色，其餘是同色系的深淺。要調整深淺改這裡 */
 :root {
-  --p-red: #d03249;
-  --p-wine: #ad1f3e;
-  --p-gray: #b1b2ba;
+  --p-red: #d03249;   /* 主要按鈕、目前選到的 */
+  --p-wine: #ad1f3e;  /* 目前的分頁、重點文字 */
+  --p-gray: #b1b2ba;  /* 導引列、框線 */
   --p-red1: #fcf0f2;
   --p-red2: #f8d9de;
   --p-red3: #efbcc5;
   --p-gray1: #f5f5f7;
   --p-gray2: #e4e4e9;
-  --p-bg-settings: var(--p-gray2); /* 設定頁底色 */
+  --p-bg-settings: var(--p-gray1); /* 設定頁底色 */
   --p-text: #3a3b43;
   --p-text2: #5a5b65;
   --p-mute: #6f707a;
@@ -17,7 +17,7 @@
 /* 拿掉手機點擊時閃一下的灰色框（點擊高亮）；用鍵盤操作時的焦點框照樣保留 */
 html { -webkit-tap-highlight-color: transparent; }
 :focus:not(:focus-visible) { outline: none; }
-body { font-family: system-ui, "Noto Sans TC", sans-serif; background: var(--p-gray1); color: var(--p-text); }
+body { font-family: system-ui, "Noto Sans TC", sans-serif; background: var(--p-gray1); color: #333; }
 /* HDR 照片／影片照一般亮度顯示：iPhone 的 HDR 照片在 Safari 會特別亮、整個畫面跟著變灰（支援這個設定的瀏覽器才有效） */
 img, video { dynamic-range-limit: standard; }
 
@@ -26,7 +26,7 @@ img, video { dynamic-range-limit: standard; }
 .app { max-width: 430px; min-height: 100vh; margin: 0 auto; background: #fff; }
 .content { padding: 20px 16px var(--content-pb); }
 
-/* 底部分頁：五張書籤並排貼齊，目前的分頁是深紅色，顏色一路延伸到畫面最底，目前的分頁往上抽出 */
+/* 底部分頁：五張灰色書籤並排貼齊，目前的分頁是深紅色，顏色一路延伸到畫面最底，目前的分頁往上抽出 */
 .tabbar {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
   z-index: 40; /* 蓋在頁面內容之上；確認視窗等彈窗用 50 再蓋過它 */
@@ -99,7 +99,7 @@ img, video { dynamic-range-limit: standard; }
 .disclaimer {
   display: flex; gap: 6px; align-items: flex-start;
   margin-top: 10px; padding: 8px 10px; border-radius: 10px;
-  background: var(--p-red1); border-left: 4px solid var(--p-red);
+  background: var(--p-gray1); border-left: 4px solid var(--p-red);
   font-size: 12.5px; line-height: 1.55; color: var(--p-text); text-align: left;
 }
 .disclaimer-icon { flex: none; line-height: 1.4; }

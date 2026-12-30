@@ -4,6 +4,9 @@ import { FALLBACK_TAGS, FEED, MY_SEED, TAG_DB } from './communityData.js'
 import { deleteMyPost, loadLikes, loadMyPosts, saveLikes, saveMyPost } from '../communityStore.js'
 import { getNickname } from '../profile.js'
 import { apiPost } from '../apiClient.js'
+import Sheet from '../components/Sheet.jsx'
+import { CloseButton } from '../components/PageHead.jsx'
+import { useOverlay } from '../useOverlay.js'
 import './Community.css'
 
 const TABS = ['探索社群', '我的貼文']
@@ -133,46 +136,15 @@ function PhotoPost({ post, liked, onLike, onOpen }) {
   )
 }
 
-// ---------- 浮在畫面上的視窗 ----------
-const always = () => true
-function useModalBehavior(onClose, isTop = always) {
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && isTop() && onClose()
-    window.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
-  }, [onClose, isTop])
-}
-
-const noLightbox = () => !document.querySelector('.cm-lightbox')
-
-function Modal({ label, onClose, children, className = '' }) {
-  // 上面還開著放大圖時，Esc 先關放大圖
-  useModalBehavior(onClose, noLightbox)
-  return createPortal(
-    <div className="cm-backdrop" onClick={onClose}>
-      <div className={`cm-modal ${className}`} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="cm-close" onClick={onClose} aria-label="關閉">✕</button>
-        {children}
-      </div>
-    </div>,
-    document.body,
-  )
-}
-
 // ---------- 放大看照片：左右箭頭（或左右滑）切換同一篇的照片／影片 ----------
 // 貼文的分享連結：打開後會直接顯示這篇貼文
 const postLink = (post) => `${location.origin}/community?post=${encodeURIComponent(post.id)}`
 
-function Lightbox({ post, start, onClose, onEdit, onDelete }) {
+function Lightbox({ post, start, linked, onClose, onEdit, onDelete }) {
   const [i, setI] = useState(start)
   const n = post.media.length
   const go = useCallback((d) => setI((v) => (v + d + n) % n), [n])
-  useModalBehavior(onClose)
+  useOverlay(onClose, undefined, !linked) // 從分享連結打開的，返回就回到原本的地方
 
   useEffect(() => {
     const onKey = (e) => {
@@ -306,7 +278,7 @@ function Lightbox({ post, start, onClose, onEdit, onDelete }) {
           </button>
         )}
       </div>
-      <button type="button" className="cm-lb-close" onClick={onClose} aria-label="關閉">✕</button>
+      <CloseButton className="dark cm-lb-close" onClick={onClose} />
       {toast && <p className="cm-lb-toast" role="status">{toast}</p>}
       <div className="cm-lb-stage" onClick={onStageClick}>
         <Media key={i} item={post.media[i]} full />
@@ -342,10 +314,7 @@ function LikedSheet({ likes, onLike, onOpen, onClose }) {
   const list = FEED.filter((p) => likes.has(p.id)).sort((a, b) => Number(likes.get(b.id)) - Number(likes.get(a.id)))
   const cols = [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)]
   return (
-    <Modal label="喜歡的內容" onClose={onClose} className="cm-liked">
-      <h2 className="cm-modal-title">
-        <Heart on /> 喜歡的內容
-      </h2>
+    <Sheet label="喜歡的內容" title={<><Heart on /> 喜歡的內容</>} onClose={onClose} className="cm-modal">
       {list.length === 0 ? (
         <p className="cm-empty">還沒有按過愛心～看到喜歡的貼文，點下方的 ♡ 就會收進這裡。</p>
       ) : (
@@ -359,7 +328,7 @@ function LikedSheet({ likes, onLike, onOpen, onClose }) {
           ))}
         </div>
       )}
-    </Modal>
+    </Sheet>
   )
 }
 
@@ -629,12 +598,12 @@ function Composer({ editing, onPost, onClose }) {
   )
 
   return (
-    <Modal label={editing ? '編輯貼文' : '上傳新貼文'} onClose={onClose} className="cm-composer">
+    <Sheet label={editing ? '編輯貼文' : '上傳新貼文'} onClose={onClose} className="cm-modal cm-composer">
       <form onSubmit={submit}>
         {/* 預覽貼文：和真正的貼文同一種排版，只是小一點 */}
         <article className="cm-post cm-preview">
           <header className="cm-post-head">
-            <h2 className="cm-preview-title">{editing ? '編輯' : '上傳'}</h2>
+            <h2 className="cm-preview-title">照片和影片</h2>
             <span className="cm-date">{items.length}/{MAX_FILES}</span>
           </header>
           {items.length === 0 ? (
@@ -723,7 +692,7 @@ function Composer({ editing, onPost, onClose }) {
           {saving ? '儲存中…' : editing ? '儲存修改' : '確認上傳'}
         </button>
       </form>
-    </Modal>
+    </Sheet>
   )
 }
 
@@ -774,7 +743,7 @@ const findStaticPost = (id) => {
   return s ? { post: { ...s, mine: true, seed: true }, tab: 1 } : null
 }
 const clearLink = () => {
-  if (linkedPostId()) history.replaceState(null, '', location.pathname)
+  if (linkedPostId()) history.replaceState(history.state, '', location.pathname)
 }
 
 export default function Community() {
@@ -782,7 +751,7 @@ export default function Community() {
   const [linked] = useState(() => findStaticPost(linkedPostId()))
   const [tab, setTab] = useState(linked?.tab ?? 0)
   const [likes, setLikes] = useState(loadLikes)
-  const [lightbox, setLightbox] = useState(() => (linked ? { post: linked.post, index: 0 } : null)) // { post, index }
+  const [lightbox, setLightbox] = useState(() => (linked ? { post: linked.post, index: 0, linked: true } : null)) // { post, index }
   const [showLiked, setShowLiked] = useState(false)
   const [composing, setComposing] = useState(false) // false／true（新貼文）／貼文物件（編輯）
   const [mine, setMine] = useState([])
@@ -798,7 +767,7 @@ export default function Community() {
       const own = id && posts.find((p) => p.id === id)
       if (own) {
         setTab(1)
-        setLightbox({ post: own, index: 0 })
+        setLightbox({ post: own, index: 0, linked: true })
       }
       // 之前上傳、還沒有封面的影片：在背景補截封面，補好就換上
       list.forEach((entry) =>
@@ -1035,6 +1004,7 @@ export default function Community() {
           key={`${lightbox.post.id}-${lightbox.index}`}
           post={lightbox.post}
           start={lightbox.index}
+          linked={lightbox.linked}
           onClose={closeLightbox}
           onEdit={lightbox.post.mine ? edit : undefined}
           onDelete={lightbox.post.mine ? remove : undefined}

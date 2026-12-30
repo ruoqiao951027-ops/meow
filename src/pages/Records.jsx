@@ -2,12 +2,24 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCurrentPet, usePets } from '../petStore.js'
 import { ageShort } from '../petContext.js'
-import { VoiceButton } from '../VoiceInput.jsx'
-import { parseDaily } from '../voiceParse.js'
+import { loadData, medsOf, routeOf, saveData, saveDay, todayISO } from '../calendar.js'
 import { STREAK_DAYS, checkIn, getCheckin, markReminded, needsReminder } from '../checkin.js'
 import './Records.css'
 
-const todayKey = () => new Date().toISOString().slice(0, 10)
+// 今天的日期（本地時間）；App 開著過夜，隔天回來會換成新的一天
+function useToday() {
+  const [day, setDay] = useState(todayISO)
+  useEffect(() => {
+    const check = () => setDay(todayISO())
+    const timer = setInterval(check, 60_000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [])
+  return day
+}
 
 // 跑馬燈訊息，每 5 秒往左換下一則
 const ANNOUNCEMENTS = [
@@ -39,12 +51,12 @@ const NOTE_ICONS = {
 }
 const MAX_COUNT = 99
 
-const storageKeyOf = (pet) => `${pet.storage}-${todayKey()}`
+const storageKeyOf = (pet, day) => `${pet.storage}-${day}`
 
-function loadState(pet) {
+function loadState(pet, day) {
   const fresh = { ...initial, meals: Array(pet.meals).fill(false) }
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKeyOf(pet)))
+    const saved = JSON.parse(localStorage.getItem(storageKeyOf(pet, day)))
     if (!saved) return fresh
     // obs 另外合併，舊資料也能補上新的預設觀察項目
     const obs = { ...initial.obs, ...saved.obs }
@@ -136,7 +148,7 @@ function CountTile({ label, count, onChange }) {
         {count > 0 && (
           <button type="button" className="tile-minus" onClick={() => onChange(count - 1)} aria-label={`${label}減一次`}>−</button>
         )}
-        <span><b>{count}</b><span className="tile-unit"> 次</span></span>
+        <span><b>{count}</b>{count < 10 && <span className="tile-unit"> 次</span>}</span>
       </div>
     </li>
   )
@@ -190,178 +202,6 @@ function CheckinDialog({ info, onClose }) {
   )
 }
 
-// ---------- 當月匯表（假資料） ----------
-function buildMonthlyFake(pet) {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = now.getMonth()
-  const today = now.getDate()
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const isDog = pet.species === 'dog'
-  // 每 2~3 天量一次體重，緩慢波動
-  const catBase = [4.62, 4.6, 4.65, 4.58, 4.55, 4.6, 4.57, 4.52, 4.56, 4.5, 4.53, 4.48]
-  const dogBase = [8.1, 8.15, 8.12, 8.2, 8.25, 8.22, 8.3, 8.28, 8.35, 8.32, 8.4, 8.38]
-  const base = isDog ? dogBase : catBase
-  const weights = []
-  for (let d = 1, i = 0; d <= today; d += i % 2 ? 3 : 2, i++) {
-    weights.push({ day: d, kg: base[i % base.length] })
-  }
-  const per = today / 30 // 依目前天數縮放次數
-  return {
-    month: month + 1,
-    today,
-    daysInMonth,
-    snack: Math.round((isDog ? 52 : 38) * per),
-    oral: Math.round((isDog ? 4 : 14) * per),
-    topical: Math.round((isDog ? 2 : 8) * per),
-    obs: isDog
-      ? { 嘔吐: Math.round(1 * per), 咳嗽: Math.round(2 * per) }
-      : { 嘔吐: Math.round(3 * per), 咳嗽: Math.round(5 * per) },
-    weights,
-  }
-}
-
-// 自己新增的寵物：從日常紀錄統計這個月的真實次數
-function buildMonthly(pet) {
-  if (pet.demo) return buildMonthlyFake(pet)
-  const now = new Date()
-  const r = {
-    month: now.getMonth() + 1,
-    today: now.getDate(),
-    daysInMonth: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(),
-    snack: 0, oral: 0, topical: 0, obs: {}, weights: [],
-  }
-  for (let day = 1; day <= r.today; day++) {
-    let rec = null
-    try {
-      rec = JSON.parse(localStorage.getItem(`${pet.storage}-${now.getFullYear()}-${String(r.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`))
-    } catch {
-      /* 讀不到就當作沒有 */
-    }
-    if (!rec) continue
-    for (const k of ['snack', 'oral', 'topical']) r[k] += Number(rec[k]) || 0
-    for (const [k, on] of Object.entries(rec.obs ?? {})) if (on) r.obs[k] = (r.obs[k] ?? 0) + (Number(rec.obsCount?.[k]) || 1)
-    if (Number(rec.weight) > 0) r.weights.push({ day, kg: Number(rec.weight) })
-  }
-  return r
-}
-
-function WeightChart({ data, daysInMonth, month }) {
-  const [hover, setHover] = useState(null)
-  const W = 300
-  const H = 150
-  const pad = { l: 34, r: 14, t: 26, b: 22 }
-  const kgs = data.map((d) => d.kg)
-  const lo = Math.floor((Math.min(...kgs) - 0.05) * 10) / 10
-  const hi = Math.ceil((Math.max(...kgs) + 0.05) * 10) / 10
-  const ticks = [lo, (lo + hi) / 2, hi]
-  const x = (day) => pad.l + ((day - 1) / (daysInMonth - 1)) * (W - pad.l - pad.r)
-  const y = (kg) => pad.t + ((hi - kg) / (hi - lo)) * (H - pad.t - pad.b)
-  const path = data.map((d, i) => `${i ? 'L' : 'M'}${x(d.day)},${y(d.kg)}`).join('')
-  const xTicks = [1, 10, 20, daysInMonth]
-
-  const onMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const vx = ((e.clientX - rect.left) / rect.width) * W
-    let best = 0
-    data.forEach((d, i) => {
-      if (Math.abs(x(d.day) - vx) < Math.abs(x(data[best].day) - vx)) best = i
-    })
-    setHover(best)
-  }
-
-  const h = hover != null ? data[hover] : null
-  const tipX = h ? Math.min(Math.max(x(h.day), pad.l + 30), W - pad.r - 30) : 0
-
-  return (
-    <>
-      <svg
-        className="wchart"
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={`${month}月體重變化折線圖`}
-        onPointerMove={onMove}
-        onPointerDown={onMove}
-        onPointerLeave={() => setHover(null)}
-      >
-        {ticks.map((t) => (
-          <g key={t}>
-            <line className="wchart-grid" x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} />
-            <text className="wchart-axis" x={pad.l - 6} y={y(t) + 3.5} textAnchor="end">{t.toFixed(1)}</text>
-          </g>
-        ))}
-        {xTicks.map((d) => (
-          <text key={d} className="wchart-axis" x={x(d)} y={H - 6} textAnchor="middle">{month}/{d}</text>
-        ))}
-        {h && <line className="wchart-cross" x1={x(h.day)} x2={x(h.day)} y1={pad.t} y2={H - pad.b} />}
-        <path className="wchart-line" d={path} />
-        {data.map((d, i) => (
-          <circle key={d.day} className={`wchart-dot ${i === hover ? 'on' : ''}`} cx={x(d.day)} cy={y(d.kg)} r={i === hover ? 5 : 4} />
-        ))}
-        {h && (
-          <g className="wchart-tip" transform={`translate(${tipX},${y(h.kg) - 12})`}>
-            <rect x="-30" y="-17" width="60" height="18" rx="6" />
-            <text y="-4.5" textAnchor="middle">{month}/{h.day} · {h.kg.toFixed(2)}</text>
-          </g>
-        )}
-      </svg>
-      <div className="sr-only">
-        <table>
-          <caption>{month}月體重（kg）</caption>
-          <tbody>
-            {data.map((d) => (
-              <tr key={d.day}><th>{month}/{d.day}</th><td>{d.kg}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  )
-}
-
-function MonthlyReport({ pet, obsKeys, onClose }) {
-  const [r] = useState(() => buildMonthly(pet))
-  const last = r.weights.at(-1)?.kg
-  const diff = last - r.weights[0]?.kg
-
-  return (
-    <div className="confirm-backdrop" onClick={onClose}>
-      <div className="report" role="dialog" aria-modal="true" aria-label="當月匯表" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="report-close" onClick={onClose} aria-label="關閉">✕</button>
-        <h2 className="report-title">{pet.name}・{r.month}月匯表</h2>
-        <p className="report-range">
-          {r.month}/1 – {r.month}/{r.today}
-          {r.today < r.daysInMonth && '・統計至今日'}
-        </p>
-
-        <h3 className="report-h3">餵食與用藥</h3>
-        <div className="report-tiles">
-          <div className="report-tile t-yellow"><small>零食</small><b>{r.snack}</b><span>次</span></div>
-          <div className="report-tile t-coral"><small>內服藥</small><b>{r.oral}</b><span>次</span></div>
-          <div className="report-tile t-coral"><small>外用藥</small><b>{r.topical}</b><span>次</span></div>
-        </div>
-
-        <h3 className="report-h3">特殊狀況</h3>
-        <ul className="report-obs">
-          {obsKeys.map((k) => (
-            <li key={k}><span>{k}</span><b>{r.obs[k] ?? 0}</b> 次</li>
-          ))}
-        </ul>
-
-        <h3 className="report-h3">
-          體重變化
-          {last && (
-            <span className="report-delta">
-              {last.toFixed(2)} kg（{diff > 0 ? '+' : ''}{diff.toFixed(2)}）
-            </span>
-          )}
-        </h3>
-        {last ? <WeightChart data={r.weights} daysInMonth={r.daysInMonth} month={r.month} /> : <p className="report-range">這個月還沒有體重紀錄</p>}
-      </div>
-    </div>
-  )
-}
-
 function AnnouncementBar() {
   const [index, setIndex] = useState(0)
   const [animate, setAnimate] = useState(true)
@@ -407,19 +247,59 @@ function AnnouncementBar() {
   )
 }
 
-// 一隻寵物的三張卡片（名字、餵食、小紀錄）：每隻各自保存當天的紀錄
-function PetSheet({ pet, onConfirm, onReport, onMealDone }) {
-  const [s, setS] = useState(() => loadState(pet))
+// 今天的預定事項（和紀錄頁的月曆同一份資料）：做完打勾；今天沒有就不顯示
+function TodayEvents({ pet, day, onMed }) {
+  const [events, setEvents] = useState(() => {
+    const data = loadData(pet)
+    saveData(pet, data) // 第一次讀取補進來的內容要存起來
+    return data[day]?.events ?? []
+  })
+  if (!events.length) return null
+
+  const toggle = (i) => {
+    const next = events.map((e, j) => (j === i ? { ...e, done: !e.done } : e))
+    if (!saveDay(pet, day, () => ({ events: next }))) return
+    setEvents(next)
+    const med = events[i].tag && medsOf(pet).find((m) => m.id === events[i].tag)
+    if (med) onMed(routeOf(med), next[i].done ? 1 : -1)
+  }
+  // 照時間排，沒填時間的放最前面
+  const sorted = events.map((e, i) => ({ e, i })).sort((a, b) => (a.e.time ?? '').localeCompare(b.e.time ?? ''))
+
+  return (
+    <div className="panel todo" role="group" aria-label={`${pet.name}今天的預定事項`}>
+      <ul className="todo-list">
+        {sorted.map(({ e, i }) => (
+          <li key={i}>
+            <label className={e.done ? 'done' : ''}>
+              <input type="checkbox" checked={Boolean(e.done)} onChange={() => toggle(i)} />
+              <span className="todo-icon" aria-hidden="true">{e.icon}</span>
+              {e.time && <span className="todo-time">{e.time}</span>}
+              <span className="todo-title">{e.title}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// 一隻寵物的卡片（名字、餵食、今天的預定事項、小紀錄）：每隻各自保存當天的紀錄
+function PetSheet({ pet, day, onConfirm, onMealDone }) {
+  const [s, setS] = useState(() => loadState(pet, day))
   const [newObs, setNewObs] = useState('')
   const set = (patch) => setS((prev) => ({ ...prev, ...patch }))
 
   useEffect(() => {
     try {
-      localStorage.setItem(storageKeyOf(pet), JSON.stringify(s))
+      localStorage.setItem(storageKeyOf(pet, day), JSON.stringify(s))
     } catch {
       /* 儲存失敗時忽略 */
     }
-  }, [pet, s])
+  }, [pet, day, s])
+
+  // 用藥打勾：內服藥或外用藥加一次；取消打勾減回來
+  const addMed = (route, n) => setS((p) => ({ ...p, [route]: Math.min(MAX_COUNT, Math.max(0, p[route] + n)) }))
 
   const nextMeal = s.meals.indexOf(false)
   const mealNames = MEAL_NAMES.slice(0, pet.meals)
@@ -446,21 +326,6 @@ function PetSheet({ pet, onConfirm, onReport, onMealDone }) {
       action: () => setS((p) => ({ ...p, snack: p.snack + 1 })),
     })
 
-  // 語音解析結果填入：次數 0 表示「沒有」，會取消標記
-  const applyVoice = ({ obs, ...rest }) =>
-    setS((p) => {
-      const next = { ...p, ...rest }
-      if (obs) {
-        next.obs = { ...p.obs }
-        next.obsCount = { ...p.obsCount }
-        for (const [k, n] of Object.entries(obs)) {
-          next.obs[k] = n > 0
-          next.obsCount[k] = n > 0 ? String(n) : ''
-        }
-      }
-      return next
-    })
-
   // 有標記但沒填次數的舊紀錄算 1 次
   const obsCountOf = (k) => (s.obs[k] ? Number(s.obsCount[k]) || 1 : 0)
   const setObs = (k, n) =>
@@ -479,8 +344,8 @@ function PetSheet({ pet, onConfirm, onReport, onMealDone }) {
 
   return (
       <section className="sheet">
-        {/* 基本資料（由設定分頁帶入）：整塊都能點，進入寵物資料頁 */}
-        <Link className="profile" to="/records/health" state={{ fromRecords: true }} draggable={false} aria-label={`查看${pet.name}的疾病、傷病、體檢等資料`}>
+        {/* 基本資料（由設定分頁帶入）：整塊都能點，進入詳細資料 */}
+        <Link className="profile" to="/records/health" state={{ inApp: true }} draggable={false} aria-label={`查看${pet.name}的病史、體檢、當月匯表和設定`}>
           <div className="photo">
             {pet.photo ? <img src={pet.photo} alt={pet.name} /> : <span className="photo-empty">photo</span>}
           </div>
@@ -540,24 +405,10 @@ function PetSheet({ pet, onConfirm, onReport, onMealDone }) {
           </div>
         </div>
 
+        <TodayEvents pet={pet} day={day} onMed={addMed} />
+
         {/* 日常小紀錄 */}
-        <div className="panel notes">
-          <div className="panel-head">
-            <h2 className="panel-title">今天的{pet.name}</h2>
-            <VoiceButton
-              title={`用說的記錄今天的${pet.name}`}
-              examples={[
-                pet.species === 'dog' ? '今天吐了兩次，吃藥一次，體重八點四公斤' : '吐了一次，咳嗽兩次，體重四點二公斤',
-                '擦藥兩次，拉肚子一次，心情普通',
-                '今天沒有吐，心情很好',
-              ]}
-              parse={(t) => parseDaily(t, Object.keys(s.obs))}
-              onApply={applyVoice}
-            />
-            <button type="button" className="report-btn" onClick={() => onReport(pet, Object.keys(s.obs))}>
-              <span aria-hidden="true">📊</span> 當月匯表
-            </button>
-          </div>
+        <div className="panel notes" role="group" aria-label={`${pet.name}今天的身體狀況`}>
           <ul className="tiles">
             <CountTile label="內服藥" count={s.oral} onChange={(n) => set({ oral: n })} />
             <CountTile label="外用藥" count={s.topical} onChange={(n) => set({ topical: n })} />
@@ -566,9 +417,9 @@ function PetSheet({ pet, onConfirm, onReport, onMealDone }) {
             ))}
           </ul>
           <div className="notes-foot">
-            <label className={`weight ${s.weight ? 'on' : ''}`}>
-              <span aria-hidden="true">⚖️</span>
-              <span>體重</span>
+            <label className={`tile weight ${s.weight ? 'on' : ''}`}>
+              <span className="tile-icon" aria-hidden="true">⚖️</span>
+              <span className="tile-name">體重</span>
               <input
                 inputMode="decimal"
                 value={s.weight}
@@ -596,13 +447,31 @@ function PetSheet({ pet, onConfirm, onReport, onMealDone }) {
 
 export default function Records() {
   const pets = usePets()
+  const day = useToday()
   const [page, setPage] = useCurrentPet() // 與紀錄頁同步
   const [drag, setDrag] = useState(0) // 手指拖曳中的位移（px）
   const [confirm, setConfirm] = useState(null) // { message, species, action }
-  const [report, setReport] = useState(null) // { pet, obsKeys }
   // 今天第一次打開、還沒簽到 → 先跳提醒
   const [checkin, setCheckin] = useState(() => (needsReminder() ? { type: 'remind', ...getCheckin() } : null))
   const touch = useRef(null)
+  const pagerRef = useRef(null)
+  const dotsRef = useRef(null)
+  const [over, setOver] = useState(false) // 內容是不是滑到數字按鈕後面了
+
+  useEffect(() => {
+    const pager = pagerRef.current
+    const dots = dotsRef.current
+    const check = () => setOver(pager.getBoundingClientRect().bottom > dots.getBoundingClientRect().top + 1)
+    const ro = new ResizeObserver(check) // 內容變長變短、換寵物
+    ro.observe(pager)
+    window.addEventListener('scroll', check, { passive: true })
+    window.addEventListener('resize', check)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('scroll', check)
+      window.removeEventListener('resize', check)
+    }
+  }, [])
 
   useEffect(() => {
     if (checkin?.type === 'remind') markReminded()
@@ -661,6 +530,7 @@ export default function Records() {
       </header>
 
       <div
+        ref={pagerRef}
         className="pet-pager"
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
@@ -677,9 +547,10 @@ export default function Records() {
           {pets.map((p, i) => (
             <div key={p.id} className="pet-slide" aria-hidden={i !== page} inert={i !== page}>
               <PetSheet
+                key={day}
+                day={day}
                 pet={p}
                 onConfirm={setConfirm}
-                onReport={(pet, obsKeys) => setReport({ pet, obsKeys })}
                 onMealDone={onMealDone}
               />
             </div>
@@ -687,7 +558,7 @@ export default function Records() {
         </div>
       </div>
 
-      <nav className="pet-dots" aria-label="切換寵物">
+      <nav ref={dotsRef} className={`pet-dots ${over ? 'over' : ''}`} aria-label="切換寵物">
         {pets.map((p, i) => (
           <button
             key={p.id}
@@ -701,8 +572,6 @@ export default function Records() {
           </button>
         ))}
       </nav>
-
-      {report && <MonthlyReport pet={report.pet} obsKeys={report.obsKeys} onClose={() => setReport(null)} />}
 
       {confirm && (
         <ConfirmDialog
