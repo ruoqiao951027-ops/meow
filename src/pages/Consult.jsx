@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { PETS, useCurrentPet } from '../petStore.js'
+import { useCurrentPet, usePets } from '../petStore.js'
 import { buildPetContext, latestWeight } from '../petContext.js'
 import { VoiceButton } from '../VoiceInput.jsx'
 import { candidatesText, matchFoods } from '../foodMatch.js'
 import { DATA_DATE, FLAG_LABEL, PRODUCTS, TYPE_LABEL, feedingText, findProduct, nutritionText, productUrl, rxLabel, speciesLabel } from '../data/royalCanin.js'
-import { healthStats, healthStatsText, recentSnackAvg } from '../healthReport.js'
+import { MIN_DAYS, healthStats, healthStatsText, recentSnackAvg } from '../healthReport.js'
 import HealthCard from './HealthCard.jsx'
 import { consumeSwipeDir, useSwipePet } from '../useSwipePet.js'
 import { clearChat, sendMessage, setViewing, stopReply, useChat } from '../consultStore.js'
@@ -463,6 +463,7 @@ function suggestionsFor(pet) {
 }
 
 function ConsultChat({ pet, petIdx, onSwitchPet }) {
+  const pets = usePets()
   const swipe = useSwipePet(petIdx, onSwitchPet)
   const [enterDir] = useState(consumeSwipeDir)
   // 對話存在 consultStore：離開這頁時回答會在背景繼續，回來就看得到
@@ -515,6 +516,7 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
   // 健康週報：App 先算分數與趨勢（卡片），AI 再解讀並給下一步
   const healthReport = () => {
     const s = healthStats(pet)
+    if (s.recordedDays < MIN_DAYS) return window.alert(`${pet.name}近 4 週只有 ${s.recordedDays} 天的日常紀錄，記滿 ${MIN_DAYS} 天後才能產生健康週報。`)
     send(`【健康週報】幫我看看${pet.name}最近 4 週的狀況。`, [], healthStatsText(s), { kind: 'health', report: s })
   }
 
@@ -544,8 +546,8 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
       </div>
 
       <header className="c-top">
-        <div className="c-pets" role="tablist" aria-label="切換諮詢的寵物">
-          {PETS.map((p, i) => (
+        <div className="c-pets" data-no-swipe role="tablist" aria-label="切換諮詢的寵物">
+          {pets.map((p, i) => (
             <button key={p.id} type="button" role="tab" aria-selected={i === petIdx} className={i === petIdx ? 'on' : ''} onClick={() => onSwitchPet(i)}>
               {p.name}
             </button>
@@ -707,7 +709,7 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
 
 export default function Consult() {
   const [petIdx, setPetIdx] = useCurrentPet()
-  const pet = PETS[petIdx]
+  const pet = usePets()[petIdx]
   // 換寵物時整個對話換成那隻的（各自保存）
   return <ConsultChat key={pet.id} pet={pet} petIdx={petIdx} onSwitchPet={setPetIdx} />
 }

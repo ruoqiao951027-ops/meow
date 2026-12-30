@@ -3,6 +3,8 @@
 .env
 .env.*
 !.env.example
+# 本機測試同步用的資料
+*.local
 node_modules
 dist
 # 原始商品 Excel 只在本機轉檔用，網站不需要

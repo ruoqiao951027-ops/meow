@@ -1,20 +1,20 @@
-/* 語音輸入：小麥克風按鈕 + 面板（沿用 Pet Shop 粉彩配色） */
+/* 語音輸入：小麥克風按鈕 + 面板（配色在 index.css） */
 .vi-mic {
-  --vi-ink: #7b6569;
+  --vi-ink: var(--p-text2);
   display: inline-grid;
   place-items: center;
   width: 26px;
   height: 26px;
   flex: none;
   padding: 0;
-  border: 1.5px solid #f4b8c4;
+  border: 1.5px solid var(--p-red3);
   border-radius: 50%;
   background: #fff;
-  color: #e48a96;
+  color: var(--p-wine);
   cursor: pointer;
   transition: transform 0.15s, background 0.15s;
 }
-.vi-mic:hover { background: #fdebe5; }
+.vi-mic:hover { background: var(--p-red1); }
 .vi-mic:active { transform: scale(0.92); }
 .vi-mic svg { width: 15px; height: 15px; }
 .vi-mic svg rect,
@@ -30,7 +30,7 @@
   place-items: center;
   padding: 20px 16px;
   box-sizing: border-box;
-  background: rgba(102, 82, 90, 0.35);
+  background: rgba(63, 64, 72, 0.35);
   animation: vi-fade 0.2s ease;
 }
 /* 浮在畫面中間（和份量計算、當月匯表同一種視窗），不會被 tabbar 或手機底部擋住 */
@@ -42,13 +42,13 @@
   box-sizing: border-box;
   padding: 18px;
   border-radius: 22px;
-  box-shadow: 0 10px 30px rgba(102, 82, 90, 0.25);
-  background: #fffdfb;
-  color: #7b6569;
+  box-shadow: 0 10px 30px rgba(63, 64, 72, 0.25);
+  background: #fff;
+  color: var(--p-text2);
   text-align: center;
   animation: vi-up 0.25s ease;
 }
-.vi-title { margin: 0 0 12px; font-weight: 800; font-size: 17px; color: #66525a; }
+.vi-title { margin: 0 0 12px; font-weight: 800; font-size: 17px; color: var(--p-text); }
 
 .vi-big-mic {
   position: relative;
@@ -58,19 +58,19 @@
   height: 64px;
   border: 0;
   border-radius: 50%;
-  background: #fbc4b6;
+  background: var(--p-red);
   color: #fff;
   cursor: pointer;
 }
 .vi-big-mic svg { width: 30px; height: 30px; }
-.vi-big-mic:disabled { background: #e8dede; cursor: default; }
+.vi-big-mic:disabled { background: var(--p-gray2); cursor: default; }
 .vi-big-mic.on::before,
 .vi-big-mic.on::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 2px solid #fbc4b6;
+  border: 2px solid var(--p-red);
   animation: vi-pulse 1.6s ease-out infinite;
 }
 .vi-big-mic.on::after { animation-delay: 0.8s; }
@@ -80,15 +80,15 @@
   width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
-  border: 1.5px dashed #f2a395;
+  border: 1.5px dashed var(--p-red);
   border-radius: 14px;
   background: #fff;
-  color: #66525a;
+  color: var(--p-text);
   font: inherit;
   font-size: 15px;
   resize: vertical;
 }
-.vi-text:focus { outline: 2px solid #fbc4b6; outline-offset: 1px; }
+.vi-text:focus { outline: 2px solid var(--p-red); outline-offset: 1px; }
 
 .vi-examples {
   display: flex;
@@ -101,10 +101,10 @@
 }
 .vi-examples button {
   padding: 4px 10px;
-  border: 1px solid #eadfd8;
+  border: 1px solid var(--p-gray2);
   border-radius: 999px;
-  background: #fff7e0;
-  color: #7b6569;
+  background: var(--p-gray1);
+  color: var(--p-text2);
   font: inherit;
   font-size: 12px;
   text-align: left;
@@ -115,15 +115,15 @@
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: 14px;
-  background: #eef9e8;
+  background: var(--p-gray1);
   text-align: left;
 }
-.vi-result-tag { margin: 0 0 6px; font-size: 12px; font-weight: 800; color: #6a9a52; }
-.vi-empty { margin: 0; font-size: 13px; color: #b9abab; }
+.vi-result-tag { margin: 0 0 6px; font-size: 12px; font-weight: 800; color: var(--p-wine); }
+.vi-empty { margin: 0; font-size: 13px; color: var(--p-mute); }
 .vi-result dl { margin: 0; display: grid; gap: 4px; }
 .vi-result dl > div { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; font-size: 14px; }
-.vi-result dt { color: #9a8689; }
-.vi-result dd { margin: 0; color: #66525a; font-weight: 700; word-break: break-word; }
+.vi-result dt { color: var(--p-mute); }
+.vi-result dd { margin: 0; color: var(--p-text); font-weight: 700; word-break: break-word; }
 
 .vi-actions { display: flex; justify-content: center; gap: 12px; margin-top: 14px; }
 .vi-actions button {
@@ -134,9 +134,9 @@
   font-weight: 700;
   cursor: pointer;
 }
-.vi-ghost { border: 1.5px solid #eadfd8; background: #fff; color: #7b6569; }
-.vi-ok { border: 0; background: #e48a96; color: #fff; }
-.vi-ok:disabled { background: #e8dede; cursor: default; }
+.vi-ghost { border: 1.5px solid var(--p-gray2); background: #fff; color: var(--p-text2); }
+.vi-ok { border: 0; background: var(--p-wine); color: #fff; }
+.vi-ok:disabled { background: var(--p-gray2); cursor: default; }
 
 @keyframes vi-fade { from { opacity: 0; } }
 @keyframes vi-up { from { transform: translateY(12px) scale(0.97); opacity: 0; } }

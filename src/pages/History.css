@@ -1,19 +1,19 @@
-/* 紀錄頁：延續日常頁的粉彩風格 */
+/* 紀錄頁：延續日常頁的風格 */
 .history {
-  --coral: #fbc4b6;
-  --coral-soft: #fdebe5;
-  --yellow: #fde588;
-  --gold: #b8860b;
-  --ink: #7b6569;
-  --ink-strong: #66525a;
-  --tan: #d9bfa3;
-  --diary: #f1e6dc;
-  --lilac: #e7defa;
-  --lilac-strong: #b9a5e3;
-  --pink: #f2a395;
-  --rose: #e48a96;
-  --line: #eadfd8;
-  --muted: #b9abab;
+  --coral: var(--p-red);
+  --coral-soft: var(--p-red1);
+  --yellow: var(--p-gray);
+  --gold: var(--p-wine);
+  --ink: var(--p-text2);
+  --ink-strong: var(--p-text);
+  --tan: var(--p-gray);
+  --diary: var(--p-gray2);
+  --lilac: var(--p-red2);
+  --lilac-strong: var(--p-wine);
+  --pink: var(--p-red);
+  --rose: var(--p-wine);
+  --line: var(--p-gray2);
+  --muted: var(--p-mute);
 
   position: relative;
   overflow: hidden;
@@ -21,21 +21,24 @@
   margin: -20px -16px calc(-1 * var(--content-pb));
   padding: 16px 16px calc(92px + env(safe-area-inset-bottom));
   min-height: 100dvh;
-  background: #fff;
   color: var(--ink);
   font-family: "LXGW WenKai TC", "Nunito", system-ui, sans-serif;
   font-size: 14px;
 }
-.history > *:not(.h-blobs) { position: relative; z-index: 1; }
+.history > * { position: relative; z-index: 1; }
 .history button { font: inherit; color: inherit; }
 
 /* 背景 */
-.h-blobs { position: absolute; inset: 0; pointer-events: none; }
+/* 固定在畫面上：上下滑的時候只有內容移動，背景不動 */
+.h-blobs {
+  position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px;
+  overflow: hidden; pointer-events: none; z-index: 0;
+}
 .h-blob { position: absolute; display: block; }
-.h-blob.coral { top: 0; left: 0; width: 46%; fill: var(--coral); }
-.h-blob.yellow { top: 0; right: 0; width: 42%; fill: var(--yellow); }
-.h-blob.blue { bottom: 120px; right: 0; width: 22%; fill: #93e2f0; }
-.h-blob.green { bottom: 50px; left: 0; width: 55%; fill: #c6ecb2; }
+.h-blob.coral { top: 0; left: 0; width: 46%; fill: var(--p-red); }
+.h-blob.yellow { top: 0; right: 0; width: 42%; fill: var(--p-gray); }
+.h-blob.blue { bottom: 120px; right: 0; width: 22%; fill: var(--p-red3); }
+.h-blob.green { bottom: 50px; left: 0; width: 55%; fill: var(--p-gray2); }
 
 /* 標題列 */
 .h-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
@@ -49,16 +52,17 @@
 }
 /* 寵物切換 */
 .h-pet-switch {
-  display: flex; gap: 2px; padding: 3px;
+  display: flex; gap: 2px; padding: 3px; min-width: 0; overflow-x: auto; /* 寵物多的時候可以左右捲 */
   background: #fff; border: 2px solid var(--ink); border-radius: 99px;
 }
 .h-pet-switch button {
+  flex: none; white-space: nowrap;
   border: none; border-radius: 99px; cursor: pointer; padding: 4px 14px;
   background: transparent; font-size: 17px !important; color: var(--muted) !important;
   transition: background .2s, color .2s;
 }
 .h-pet-switch button:first-child { font-family: "Great Vibes", cursive; font-size: 22px !important; padding-block: 1px; }
-.h-pet-switch button.on { background: var(--coral); color: var(--ink-strong) !important; }
+.h-pet-switch button.on { background: var(--coral); color: #fff !important; }
 .history .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
@@ -79,7 +83,7 @@
 .h-cal {
   display: grid; grid-template-columns: repeat(7, 1fr);
   background: #fff; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden;
-  box-shadow: 0 4px 16px rgba(123, 101, 105, .1);
+  box-shadow: 0 4px 16px rgba(63, 64, 72, .1);
 }
 .h-wd {
   padding: 6px 0 5px; text-align: center; font-size: 16px; color: var(--ink-strong);
@@ -92,7 +96,7 @@
   transition: background .15s;
 }
 .h-cell:nth-child(7n) { border-right: none; }
-.h-cell.empty { cursor: default; background: #fcfaf9; }
+.h-cell.empty { cursor: default; background: var(--p-gray1); }
 .h-cell.has-diary { background: var(--diary); }
 .h-cell.selected { background: var(--lilac); box-shadow: inset 0 0 0 2px var(--lilac-strong); }
 .h-num {
@@ -159,7 +163,7 @@
 .h-form-row { display: flex; gap: 6px; }
 .h-form input, .h-form textarea {
   min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; outline: none;
-  font: inherit; font-size: 14px; color: var(--ink-strong); background: #fffaf8;
+  font: inherit; font-size: 14px; color: var(--ink-strong); background: var(--p-gray1);
 }
 .h-form input[type="time"] { flex: none; width: 104px; font-family: "Nunito", sans-serif; }
 .h-form input:not([type]) { flex: 1; }
@@ -173,16 +177,16 @@
 .h-icon-pick button.on { border-color: var(--rose); background: var(--coral-soft); }
 .h-form-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .h-btn, .h-btn-ghost { padding: 5px 16px; border-radius: 99px; cursor: pointer; font-weight: 700; }
-.h-btn { border: none; background: var(--coral); color: var(--ink-strong) !important; }
+.h-btn { border: none; background: var(--coral); color: #fff !important; }
 .h-btn-ghost { border: 1.5px solid var(--line); background: #fff; }
 
 /* 摺疊頁 */
 .h-accs { display: flex; flex-direction: column; gap: 10px; }
 .h-acc {
-  --tone: var(--rose); --tone-border: #f4b8c4;
+  --tone: var(--rose); --tone-border: var(--p-red3);
   border: 3px solid var(--tone-border); border-radius: 10px; background: #fff;
 }
-.h-acc.tone-yellow { --tone: var(--gold); --tone-border: var(--yellow); }
+.h-acc.tone-yellow { --tone: var(--ink-strong); --tone-border: var(--yellow); }
 .h-acc-head {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 10px 12px 10px 14px; border: none; background: none; cursor: pointer; text-align: left;
@@ -226,8 +230,8 @@
 .h-checkup-body { display: flex; gap: 10px; align-items: flex-start; }
 .h-report-photo {
   flex: none; width: 64px; height: 84px; border-radius: 8px;
-  background: #e6e2e1; display: grid; place-items: center;
-  font-size: 11px; color: #9a8f90; text-align: center;
+  background: var(--p-gray2); display: grid; place-items: center;
+  font-size: 11px; color: var(--p-mute); text-align: center;
 }
 .h-ai { flex: 1; min-width: 0; background: var(--coral-soft); border-radius: 10px; padding: 7px 10px 8px; }
 .h-ai-tag { font-size: 12px; font-weight: 700; color: var(--rose); margin-bottom: 3px; }
@@ -245,7 +249,7 @@
 .h-vax li:last-child { border-bottom: none; }
 .h-vax-date { font-family: "Nunito", sans-serif; font-weight: 700; font-size: 13px; color: var(--ink-strong); }
 .h-vax-name { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 9px; color: var(--ink-strong); }
-.h-vax-name.rabies { background: var(--coral); }
+.h-vax-name.rabies { background: var(--coral); color: #fff; }
 .h-vax-name.combo { background: var(--yellow); }
 .h-vax-place { font-size: 12.5px; color: var(--ink); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .h-vax-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
@@ -254,25 +258,25 @@ img.h-report-photo { object-fit: cover; }
 
 /* 看診記錄 */
 .h-visit-reason { display: flex; align-items: center; gap: 6px; margin: -2px 0 8px; font-size: 15px; font-weight: 700; color: var(--ink-strong); }
-.h-visit-tag { font-size: 11px; font-weight: 700; color: var(--gold); background: #fff6d6; border-radius: 99px; padding: 1px 8px; }
+.h-visit-tag { font-size: 11px; font-weight: 700; color: var(--gold); background: var(--p-gray1); border-radius: 99px; padding: 1px 8px; }
 .h-visit-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .h-reminders { list-style: none; display: flex; flex-direction: column; gap: 3px; }
 .h-reminders li { display: flex; gap: 5px; font-size: 12.5px; line-height: 1.45; color: var(--ink-strong); }
 
 /* 新增表單 */
 .h-add-block { align-self: stretch; text-align: center; }
-.h-card-form { border: 1.5px dashed var(--rose); border-radius: 12px; padding: 10px; background: #fffaf9; }
+.h-card-form { border: 1.5px dashed var(--rose); border-radius: 12px; padding: 10px; background: var(--p-gray1); }
 .h-voice-row { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; color: var(--rose); margin-bottom: -2px; }
 .h-form select {
   flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 8px; outline: none;
-  font: inherit; font-size: 14px; color: var(--ink-strong); background: #fffaf8;
+  font: inherit; font-size: 14px; color: var(--ink-strong); background: var(--p-gray1);
 }
 .h-form input[type="date"] { flex: none; width: 140px; font-family: "Nunito", sans-serif; }
 .h-form .h-form-row textarea { flex: 1; }
 .h-form-hint { flex: 1; align-self: center; font-size: 12px; color: var(--ink); line-height: 1.5; }
 .h-photo-pick {
   flex: none; width: 64px; height: 84px; border-radius: 8px; overflow: hidden; cursor: pointer;
-  border: 1.5px dashed var(--muted); background: #f3efee;
+  border: 1.5px dashed var(--muted); background: var(--p-gray1);
   display: grid; place-items: center; text-align: center; font-size: 11px; line-height: 1.4; color: var(--ink);
 }
 .h-photo-pick img { width: 100%; height: 100%; object-fit: cover; }
@@ -282,11 +286,11 @@ img.h-report-photo { object-fit: cover; }
 .h-yn button { cursor: pointer; background: #fff; }
 .h-yn button:disabled { cursor: default; opacity: .5; }
 .h-yn span, .h-yn button { font-family: "Nunito", sans-serif; font-size: 12px; font-weight: 700; padding: 0 9px; border-radius: 99px; color: var(--muted); border: 1.5px solid var(--line); }
-.h-yn .on { color: var(--ink-strong); background: var(--coral); border-color: var(--coral); }
+.h-yn .on { color: #fff; background: var(--coral); border-color: var(--coral); }
 .h-gap { margin-top: 4px; }
 .h-kittens { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 13px; color: var(--ink-strong); }
 .h-kittens b { font-family: "Nunito", sans-serif; font-size: 15px; }
-.h-note { font-size: 13px; line-height: 1.6; color: var(--ink-strong); background: #fbf7f5; border-radius: 8px; padding: 6px 9px; }
+.h-note { font-size: 13px; line-height: 1.6; color: var(--ink-strong); background: var(--p-gray1); border-radius: 8px; padding: 6px 9px; }
 
 /* 其他 */
 .h-others { list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -299,7 +303,7 @@ img.h-report-photo { object-fit: cover; }
 /* 傷病史 & 手術史 */
 .h-injury-title { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--ink-strong); }
 .h-injury-type { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 8px; color: var(--ink-strong); }
-.h-injury-type.t-手術 { background: var(--coral); }
+.h-injury-type.t-手術 { background: var(--coral); color: #fff; }
 .h-injury-type.t-傷病 { background: var(--yellow); }
 .h-group { display: flex; flex-direction: column; gap: 8px; }
 .h-injury-meta { display: flex; justify-content: space-between; gap: 8px; margin: -4px 0 6px; }
@@ -311,11 +315,11 @@ img.h-report-photo { object-fit: cover; }
 .h-sub-sm { font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 2px; }
 .h-small { font-size: 12px; }
 .h-med { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 10px; }
-.h-med.ended { background: #fbf8f7; }
+.h-med.ended { background: var(--p-gray1); }
 .h-med.ended .h-med-name { color: var(--ink); }
 .h-med-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .h-med-name { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--ink-strong); }
-.h-med-ended { font-size: 11px; font-weight: 700; color: var(--ink); background: #eee7e4; border-radius: 99px; padding: 0 8px; }
+.h-med-ended { font-size: 11px; font-weight: 700; color: var(--ink); background: var(--p-gray2); border-radius: 99px; padding: 0 8px; }
 .h-med-freq { font-family: "Nunito", "LXGW WenKai TC", sans-serif; font-size: 13px; font-weight: 700; color: var(--rose); margin-top: 2px; }
 .h-med-note { font-size: 13px; line-height: 1.55; color: var(--ink-strong); margin-top: 2px; }
 .h-remind { display: inline-flex; align-items: center; gap: 4px; flex: none; }
@@ -338,12 +342,28 @@ img.h-report-photo { object-fit: cover; }
   right: max(16px, calc(50% - 215px + 16px));
   width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
   display: grid; place-items: center;
-  background: var(--coral); box-shadow: 0 4px 12px rgba(102, 82, 90, .25);
+  background: var(--coral); box-shadow: 0 4px 12px rgba(63, 64, 72, .25);
   opacity: 0; transform: translateY(10px); pointer-events: none;
   transition: opacity .2s, transform .2s;
 }
 .history > .h-to-top.show { opacity: 1; transform: none; pointer-events: auto; }
 .h-to-top:active { background: var(--pink); }
-.h-to-top svg { width: 22px; height: 22px; fill: none; stroke: var(--ink-strong); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.h-to-top svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 .h-todo { padding: 8px 0; text-align: center; color: var(--muted); font-size: 13px; }
+
+/* 寵物多的時候，月份不要被擠成兩行 */
+.h-top { gap: 8px; }
+.h-month { flex: none; white-space: nowrap; }
+
+/* ---------- 寵物資料頁（日常頁點名字進來） ---------- */
+.h-pet {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 10px 14px 10px 8px;
+  background: #fff; border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 16px rgba(63, 64, 72, .1);
+}
+.h-back { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: none; border-radius: 50%; background: none; cursor: pointer; }
+.h-back:active { background: var(--line); }
+.h-back svg { width: 24px; height: 24px; fill: none; stroke: var(--rose); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.h-pet-photo { flex: none; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 2px solid var(--ink); }
+.h-pet-info { flex: 1; min-width: 0; font-weight: 700; }
+.h-pet-name { font-family: "Great Vibes", cursive; font-size: 28px; font-weight: 400; line-height: 1.15; color: var(--ink-strong); overflow-wrap: anywhere; }

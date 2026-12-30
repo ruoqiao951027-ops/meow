@@ -137,7 +137,7 @@ export async function handleConsult(req, res, env = {}, getBody = () => readBody
   res.end()
 }
 
-// Vite 外掛：本機開發時提供 /api/consult（AI 諮詢）和 /api/tags（AI 照片標籤推薦）
+// Vite 外掛：本機開發時提供 /api/consult（AI 諮詢）、/api/tags（AI 照片標籤推薦）和 /api/share（共同飼主同步）
 export function consultApi(env = {}) {
   const handler = async (req, res, next) => {
     const path = req.url?.split('?')[0]
@@ -145,6 +145,10 @@ export function consultApi(env = {}) {
     if (path === '/api/tags') {
       const { handleTags } = await import('./tagsApi.js') // 互相 import，用到時才載入
       return handleTags(req, res, env)
+    }
+    if (path === '/api/share') {
+      const { handleShare } = await import('./shareApi.js')
+      return handleShare(req, res, env)
     }
     return next()
   }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import mainIcon from './assets/main_icon.webp' // 由 main_icon.PNG 縮小而來，底色和開場背景相同
 import './Splash.css'
 
-// 開場畫面：滿版珊瑚色、肉球圖示、App 名稱與副標，小肉球從「毛」跳到「子」再跳出畫面
+// 開場畫面：滿版淡粉紅、貓咪月曆圖、App 名稱與副標，小肉球從「毛」跳到「子」再跳出畫面
 const SHOW_MS = 3000 // 動畫播完後開始淡出
 const FADE_MS = 450
 
@@ -17,26 +18,28 @@ function PawIcon({ className }) {
   )
 }
 
-const FONT_WAIT_MS = 1500 // 字體最多等這麼久，網路慢也不會一直卡在開場
+const LOAD_WAIT_MS = 1500 // 字體和圖片最多等這麼久，網路慢也不會一直卡在開場
 
-// 等標題用的字體下載好（避免動畫播到一半才換字型，看起來像卡住）
-function fontsReady() {
-  if (!document.fonts?.load) return Promise.resolve()
-  const load = Promise.all([
-    document.fonts.load('700 46px "LXGW WenKai TC"', '毛日子'),
-    document.fonts.load('400 17px "LXGW WenKai TC"', '日日有紀錄，天天有溫度'),
-  ]).catch(() => {})
-  return Promise.race([load, new Promise((r) => setTimeout(r, FONT_WAIT_MS))])
+// 等圖片和標題用的字體下載好（避免動畫播到一半才出現或換字型，看起來像卡住）
+function assetsReady() {
+  const img = new Image()
+  img.src = mainIcon
+  const load = Promise.allSettled([
+    img.decode(),
+    document.fonts?.load('700 46px "LXGW WenKai TC"', '毛日子'),
+    document.fonts?.load('400 17px "LXGW WenKai TC"', '日日有紀錄，天天有溫度'),
+  ])
+  return Promise.race([load, new Promise((r) => setTimeout(r, LOAD_WAIT_MS))])
 }
 
 export default function Splash({ onDone }) {
   const [ready, setReady] = useState(false)
   const [leaving, setLeaving] = useState(false)
 
-  // 字體好了才開始播放與計時
+  // 字體和圖片好了才開始播放與計時
   useEffect(() => {
     let alive = true
-    fontsReady().then(() => requestAnimationFrame(() => alive && setReady(true)))
+    assetsReady().then(() => requestAnimationFrame(() => alive && setReady(true)))
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
@@ -64,7 +67,7 @@ export default function Splash({ onDone }) {
 
   return (
     <div className={`splash ${ready ? 'is-ready' : ''} ${leaving ? 'is-leaving' : ''}`} onClick={skip} role="presentation">
-      <PawIcon className="splash-icon" />
+      <img className="splash-icon" src={mainIcon} width="1200" height="789" alt="" />
       <h1 className="splash-title" aria-label="毛日子">
         <span aria-hidden="true">毛</span>
         <span aria-hidden="true">日</span>

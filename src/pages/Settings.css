@@ -1,0 +1,112 @@
+/* 設定頁：延續日常頁的風格 */
+.settings, .s-sheet {
+  --coral: var(--p-red);
+  --yellow: var(--p-gray);
+  --blue: var(--p-red3);
+  --lilac: var(--p-red3);
+  --ink: var(--p-text2);
+  --ink-strong: var(--p-text);
+  --line: var(--p-gray2);
+  --rose: var(--p-wine);
+  color: var(--ink-strong);
+  font-family: "LXGW WenKai TC", "Nunito", system-ui, sans-serif; font-size: 16px;
+}
+.settings {
+  /* 抵銷 .content 的內距，讓底色鋪滿整頁（到 tabbar 後面） */
+  margin: -20px -16px calc(-1 * var(--content-pb));
+  padding: 20px 16px var(--content-pb);
+  min-height: 100dvh;
+  background: var(--p-bg-settings);
+}
+.settings > .s-heading:first-child { margin-top: 4px; }
+.settings button, .s-sheet button { font: inherit; color: inherit; cursor: pointer; }
+.settings button:disabled, .s-sheet button:disabled { opacity: .5; cursor: default; }
+.s-heading { position: relative; isolation: isolate; width: fit-content; margin: 24px 4px 12px; font-size: 20px; }
+.s-heading::after {
+  content: ""; position: absolute; left: -4px; right: -4px; bottom: 1px; height: 10px; z-index: -1;
+  background: var(--lilac); border-radius: 99px 40px; transform: rotate(-1deg);
+}
+.s-heading.yellow::after { background: var(--yellow); }
+.s-card { border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; background: #fff; }
+.s-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 54px; padding: 10px 14px;
+  border: 0; border-bottom: 1.5px solid var(--line); background: #fff; text-align: left;
+}
+.s-row:last-child { border-bottom: 0; }
+.settings button.s-row:active { background: var(--p-red1); }
+.s-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 700; }
+.s-name small { font-size: 14px; font-weight: 400; }
+.s-id { flex: none; font-family: "Nunito", sans-serif; font-size: 14px; font-weight: 700; color: var(--ink); letter-spacing: .04em; }
+.s-arrow { flex: none; font-size: 22px; line-height: 1; color: var(--ink); }
+.s-tag { flex: none; padding: 1px 10px; border-radius: 99px; background: var(--coral); color: #fff; font-size: 13px; }
+.s-tag.blue { background: var(--blue); color: var(--ink-strong); }
+.s-row.s-add { justify-content: center; font-weight: 700; color: var(--ink); background: var(--p-gray1); }
+.s-done { padding: 8px 14px; border-radius: 10px; background: var(--p-gray1); font-size: 15px; }
+.s-sync { margin: 10px 4px; font-size: 13px; color: var(--ink); }
+.s-sync.bad { color: var(--rose); }
+.s-sync button { margin-left: 8px; border: 0; background: none; text-decoration: underline; }
+
+/* 整頁視窗 */
+.s-sheet {
+  position: fixed; inset: 0; z-index: 50; width: 100%; max-width: 430px; margin: 0 auto;
+  overflow-y: auto; overscroll-behavior: contain; background: #fff;
+  padding: calc(16px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+}
+.s-sheet-head { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 48px; position: relative; }
+.s-sheet-head h2 { font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-close { position: absolute; right: 0; top: 0; width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 50%; background: #fff; }
+.s-tabs { display: flex; margin: 16px 0 24px; border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; }
+.s-tabs button { flex: 1; min-height: 44px; border: 0; background: #fff; }
+.s-tabs button + button { border-left: 2px solid var(--ink); }
+.s-tabs button.on { background: var(--coral); color: #fff; font-weight: 700; }
+
+.s-center, .s-code-form { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.s-big { font-size: 22px; font-weight: 700; }
+.s-code { font-family: "Nunito", sans-serif; font-size: 40px; font-weight: 800; letter-spacing: .2em; margin-right: -.2em; user-select: all; }
+.s-code-input {
+  width: 260px; padding: 12px 0 12px .3em; text-align: center; border: 2px solid var(--ink); border-radius: 10px;
+  font-family: "Nunito", sans-serif; font-size: 28px; font-weight: 800; letter-spacing: .3em; color: var(--ink-strong); background: #fff;
+}
+.s-code-input::placeholder { color: var(--p-mute); }
+.s-hint { font-size: 15px; line-height: 1.7; }
+.s-note { font-size: 13px; line-height: 1.6; color: var(--ink); }
+.s-note.center { text-align: center; }
+.s-merge { list-style: none; width: 100%; padding: 12px 16px; border-radius: 12px; background: var(--p-red1); text-align: left; line-height: 1.8; }
+.s-error { font-size: 15px; color: var(--rose); text-align: center; }
+.s-ok { align-self: center; min-width: 130px; min-height: 46px; padding: 0 28px; border: 2px solid var(--ink); border-radius: 99px; background: var(--coral); color: #fff !important; font-weight: 700 !important; }
+.s-text-btn { min-height: 44px; padding: 0 12px; border: 0; background: none; text-decoration: underline; }
+
+/* 表單 */
+.s-form { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+.s-group { padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); text-align: right; font-size: 14px; color: var(--rose); }
+.s-group.optional { margin-top: 12px; color: var(--ink); }
+.s-field { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.s-field > span { flex: none; width: 88px; }
+.s-field.tall { flex-direction: column; align-items: stretch; gap: 6px; }
+.s-field.tall > span { width: auto; }
+.s-field > input, .s-field textarea {
+  flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--p-gray); border-radius: 10px;
+  background: #fff; font: inherit; color: inherit; -webkit-appearance: none; appearance: none;
+}
+.s-field textarea { resize: vertical; }
+.s-choice { flex: 1; display: flex; gap: 8px; }
+.s-choice button { flex: 1; min-height: 44px; padding: 0; border: 1.5px solid var(--p-gray); border-radius: 10px; background: #fff; }
+.s-choice button.on { background: var(--coral); border-color: var(--coral); color: #fff; font-weight: 700; }
+.s-photo {
+  position: relative; display: grid; place-items: center; width: 84px; height: 84px; overflow: hidden; cursor: pointer;
+  border: 1.5px dashed var(--ink); border-radius: 10px; font-size: 24px;
+}
+.s-photo img { width: 100%; height: 100%; object-fit: cover; }
+.s-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.s-pet-id { margin: 14px 0 4px; text-align: center; }
+.s-pet-id b { font-family: "Nunito", sans-serif; font-size: 20px; letter-spacing: .06em; user-select: all; }
+.s-danger { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 32px; padding-top: 20px; border-top: 1.5px dashed var(--line); text-align: center; line-height: 1.6; }
+.s-danger b { display: block; color: var(--rose); }
+.s-delete { min-height: 44px; padding: 0 22px; border: 1.5px solid var(--rose); border-radius: 99px; background: #fff; }
+.s-sheet .s-delete { color: var(--rose); }
+.s-sheet .s-delete.solid { background: var(--rose); color: #fff; }
+.s-row-btns { display: flex; gap: 12px; }
+
+/* 一隻寵物都沒有時 */
+.no-pet { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--p-text); font-family: "LXGW WenKai TC", system-ui, sans-serif; font-size: 18px; }
+.no-pet a { padding: 10px 24px; border-radius: 99px; background: var(--p-red); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; }
