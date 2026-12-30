@@ -206,12 +206,14 @@ export function parseMed(text) {
     const min = t[3] === '半' ? 30 : t[4] ? cnToNum(t[4]) : 0
     if (h >= 0 && h < 24 && min < 60) time = `${pad(h)}:${pad(min)}`
   }
+  const route = /外用|擦|滴耳|滴眼|點耳|點眼/.test(all) ? 'topical' : /內服|口服/.test(all) ? 'oral' : ''
   const remind = /不用提醒|不要提醒/.test(all) ? false : /提醒/.test(all) ? true : ''
 
   const note = (all.match(/(?:備註|要記得|記得)([^，]+)/) || [])[1] || ''
   return result(
     [
       ['類型', kind && (kind === 'fixed' ? '固定用藥' : '短期治療')],
+      ['用法', route && (route === 'oral' ? '內服' : '外用')],
       ['藥名', name],
       ['頻率', every && times ? `${every} ${times} 次` : every || (times && `${times} 次`)],
       ['天數', days && `${days} 天`],
@@ -219,7 +221,7 @@ export function parseMed(text) {
       ['提醒', remind === '' ? '' : remind ? 'Yes' : 'No'],
       ['備註', note],
     ],
-    { kind, name, every, times, days, time, remind, note },
+    { kind, route, name, every, times, days, time, remind, note },
   )
 }
 

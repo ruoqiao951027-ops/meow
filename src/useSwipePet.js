@@ -1,9 +1,9 @@
-// 左右滑動切換寵物（紀錄頁、諮詢頁共用；日常頁有自己的拖曳翻頁）
+// 左右滑動切換寵物（諮詢頁用；日常頁有自己的拖曳翻頁）
 import { useRef } from 'react'
 import { getPets } from './petStore.js'
 
 // 從這些地方開始滑不算（輸入框、彈出視窗等）
-const IGNORE = 'input, textarea, select, [data-no-swipe], [role="dialog"], [role="alertdialog"], .vi-backdrop, .c-modal-backdrop, .confirm-backdrop'
+const IGNORE = 'input, textarea, select, [data-no-swipe], [role="dialog"], [role="alertdialog"], .confirm-backdrop'
 
 // 記住上一次是往哪邊滑，下一頁出現時用對應方向的滑入動畫
 let lastDir = ''
