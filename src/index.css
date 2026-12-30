@@ -39,8 +39,8 @@ img, video { dynamic-range-limit: standard; }
   position: relative; z-index: 1;
   /* 下端多留 12px 藏在畫面外，往上抽出時底部才不會露出空隙；並延伸蓋滿 iPhone 底部安全區 */
   flex: 1; height: calc(82px + env(safe-area-inset-bottom)); margin-bottom: -12px;
-  display: flex; flex-direction: column; align-items: center; gap: 1px;
-  padding-top: 11px;
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+  padding-top: 6px;
   --c: var(--p-gray);
   background: var(--c);
   color: var(--p-text); text-decoration: none;
@@ -54,8 +54,10 @@ img, video { dynamic-range-limit: standard; }
   background: linear-gradient(90deg, rgba(0,0,0,.05), transparent 18%, transparent 82%, rgba(0,0,0,.05));
   pointer-events: none;
 }
-.tab-icon { font-size: 18px; line-height: 1.2; }
-.tab.active .tab-icon { width: 28px; line-height: 22px; border-radius: 99px; background: #fff; text-align: center; font-size: 15px; } /* 深紅底上圖示才看得清楚 */
+.tab-icon { position: relative; width: 32px; height: 32px; }
+.tab-icon img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .15s; }
+.tab .on, .tab.active .off { opacity: 0; }
+.tab.active .on { opacity: 1; }
 .tab-label { font-weight: 700; }
 /* 目前所在的分頁：往上抽高（下端仍延伸到畫面最底），抽出時帶一點彈性 */
 .tab.active { transform: translateY(-8px); --c: var(--p-wine); color: #fff; transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
