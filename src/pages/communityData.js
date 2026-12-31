@@ -1,27 +1,29 @@
 // 社群頁假資料
-// 照片／影片放在 public/community/ 資料夾，檔名對應下面的 src（例如 public/community/f01-1.jpg）
+// 照片／影片放在 public/community/ 資料夾，檔名對應下面的 src（例如 public/community/f01-1.webp）；照片的來源和授權記在同資料夾的 README.txt
 // 檔案還沒放進去時，會先顯示淺色的佔位圖
 // 每篇最多 5 張；只有 1 張時用 ratio（寬/高）決定卡片形狀，讓兩欄有高有低
 
-const img = (name, emoji) => ({ src: `/community/${name}.jpg`, type: 'image', emoji })
-const vid = (name, emoji) => ({ src: `/community/${name}.mp4`, type: 'video', emoji })
+const img = (name, emoji) => ({ src: `/community/${name}.webp`, type: 'image', emoji })
 const C = '🐱'
 const D = '🐶'
 
 // 依上傳日期由新到舊
 export const FEED = [
-  { id: 'f01', nick: '布丁媽', date: '2026-12-01', likes: 128, tags: ['#橘貓日常', '#貓咪睡姿'], ratio: 3 / 4, media: [img('f01-1', C)] },
-  { id: 'f02', nick: '柴柴阿福', date: '2026-12-01', likes: 96, tags: ['#柴犬', '#散步日記', '#落葉季'], media: [img('f02-1', D), img('f02-2', D), img('f02-3', D)] },
-  { id: 'f03', nick: '三花小姐', date: '2026-11-30', likes: 211, tags: ['#三花貓', '#曬太陽'], media: [img('f03-1', C), img('f03-2', C)] },
-  { id: 'f04', nick: '柯基短腿日常', date: '2026-11-30', likes: 342, tags: ['#柯基', '#屁屁搖搖', '#短腿', '#狗狗公園', '#週末'], media: [vid('f04-1', D), img('f04-2', D), img('f04-3', D), img('f04-4', D), img('f04-5', D)] },
-  { id: 'f05', nick: '黑糖與豆花', date: '2026-11-29', likes: 87, tags: ['#黑貓', '#雙貓家庭'], ratio: 1, media: [img('f05-1', C)] },
-  { id: 'f06', nick: '阿嬤家的米克斯', date: '2026-11-29', likes: 154, tags: ['#米克斯', '#等開飯', '#乖乖坐好'], media: [img('f06-1', D), img('f06-2', D), img('f06-3', D), img('f06-4', D)] },
-  { id: 'f07', nick: '貓咪拿鐵', date: '2026-11-28', likes: 63, tags: ['#紙箱控', '#貓咪日常'], media: [img('f07-1', C), img('f07-2', C)] },
-  { id: 'f08', nick: '小雪球的奴才', date: '2026-11-28', likes: 179, tags: ['#博美', '#洗澡日'], ratio: 4 / 5, media: [vid('f08-1', D)] },
-  { id: 'f09', nick: '橘子爸比', date: '2026-11-27', likes: 266, tags: ['#逗貓棒', '#獵人模式', '#橘貓'], media: [vid('f09-1', C), img('f09-2', C), img('f09-3', C)] },
-  { id: 'f10', nick: 'Momo 的家', date: '2026-11-26', likes: 120, tags: ['#黃金獵犬', '#零食時間', '#大狗狗', '#微笑天使', '#海邊'], media: [img('f10-1', D), img('f10-2', D), img('f10-3', D), img('f10-4', D), img('f10-5', D)] },
-  { id: 'f11', nick: '奶茶與麻糬', date: '2026-11-25', likes: 98, tags: ['#英短', '#午睡中'], ratio: 2 / 3, media: [img('f11-1', C)] },
-  { id: 'f12', nick: '豆豆在公園', date: '2026-11-24', likes: 145, tags: ['#貴賓', '#狗狗公園'], media: [img('f12-1', D), img('f12-2', D)] },
+  { id: 'f01', nick: '布丁媽', date: '2026-12-01', likes: 128, tags: ['#橘貓', '#貓咪睡姿', '#愛睡覺'], ratio: 1200 / 800, media: [img('f01-1', C)] },
+  { id: 'f13', nick: '可可洗澎澎', date: '2026-12-01', likes: 233, tags: ['#洗澎澎', '#洗澡日', '#好乖'], ratio: 1200 / 797, media: [img('f13-1', D)] },
+  { id: 'f02', nick: '柴柴阿福', date: '2026-12-01', likes: 96, tags: ['#柴犬', '#幼犬', '#無辜臉', '#項圈'], media: [img('f02-1', D), img('f02-2', D), img('f02-3', D)] },
+  { id: 'f03', nick: '三花小姐', date: '2026-11-30', likes: 211, tags: ['#三花貓', '#打哈欠', '#表情包'], media: [img('f03-1', C), img('f03-2', C)] },
+  { id: 'f15', nick: '柯基短腿日常', date: '2026-11-30', likes: 342, tags: ['#柯基', '#短腿', '#狗狗笑', '#公園散步'], ratio: 801 / 1200, media: [img('f15-1', D)] },
+  { id: 'f05', nick: '黑糖', date: '2026-11-29', likes: 87, tags: ['#黑貓', '#小黑', '#貓抓板', '#慵懶午後'], ratio: 1200 / 1064, media: [img('f05-1', C)] },
+  { id: 'f06', nick: '阿嬤家的米克斯', date: '2026-11-29', likes: 154, tags: ['#米克斯', '#洗澡日', '#吐舌頭', '#微笑天使'], ratio: 900 / 1200, media: [img('f06-1', D)] },
+  { id: 'f07', nick: '貓咪拿鐵', date: '2026-11-28', likes: 63, tags: ['#貓咪日常', '#長毛', '#優雅', '#沙發時光'], ratio: 1200 / 900, media: [img('f07-1', C)] },
+  { id: 'f08', nick: '小雪球的奴才', date: '2026-11-28', likes: 179, tags: ['#博美', '#毛茸茸', '#小可愛', '#出門散步'], ratio: 900 / 1200, media: [img('f08-1', D)] },
+  { id: 'f09', nick: '橘子爸比', date: '2026-11-27', likes: 266, tags: ['#橘貓', '#搗蛋鬼', '#午睡中', '#搞笑'], ratio: 1200 / 1200, media: [img('f09-1', C)] },
+  { id: 'f14', nick: '柴柴兄弟', date: '2026-11-27', likes: 188, tags: ['#柴犬', '#多狗家庭', '#兄弟情', '#玩具'], ratio: 1200 / 785, media: [img('f14-1', D)] },
+  { id: 'f10', nick: 'Momo 的家', date: '2026-11-26', likes: 120, tags: ['#黃金獵犬', '#曬太陽', '#草地'], ratio: 1200 / 797, media: [img('f10-1', D)] },
+  { id: 'f11', nick: '奶茶與麻糬', date: '2026-11-25', likes: 98, tags: ['#多貓家庭', '#三花貓', '#白貓', '#相親相愛', '#沙發'], ratio: 4 / 3, media: [img('f11-1', C)] },
+  { id: 'f04', nick: '麻吉去散步', date: '2026-11-24', likes: 75, tags: ['#柯基', '#散步日記', '#好朋友', '#好天氣'], ratio: 1200 / 910, media: [img('f04-1', D)] },
+  { id: 'f12', nick: '豆豆的捲捲毛', date: '2026-11-24', likes: 145, tags: ['#紅貴賓', '#貴賓犬', '#狗狗笑'], media: [img('f12-1', D), img('f12-2', D)] },
 ]
 
 // ---------- Hashtag 標籤庫 ----------
@@ -88,6 +90,4 @@ export const FALLBACK_TAGS = ['#狗狗', '#貓咪', '#毛小孩', '#小男生', 
 // 「我的貼文」一開始就有的幾篇（使用者自己上傳的會排在前面）
 export const MY_SEED = [
   { id: 'm01', date: '2026-11-20', likes: 24, tags: ['#Stacey', '#午後陽光'], media: [{ src: '/stacey.webp', type: 'image', emoji: C }] },
-  { id: 'm02', date: '2026-11-14', likes: 41, tags: ['#Stacey', '#生日快樂'], media: [img('my-01', C), img('my-02', C)] },
-  { id: 'm03', date: '2026-11-12', likes: 18, tags: ['#年糕', '#散步'], media: [img('my-03', D)] },
 ]

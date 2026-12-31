@@ -64,6 +64,24 @@ function Photo({ src, label }) {
   )
 }
 
+// 詳細資料每張卡片的開頭：標題（可加小標籤）→ 日期、醫院；有照片的放右邊
+function CardHead({ title, tag, date, place, photo }) {
+  return (
+    <div className="h-card-head">
+      <div className="h-card-info">
+        <p className={`h-card-title ${/^[\d.]+$/.test(title) ? 'is-date' : ''}`}>{title}{tag}</p>
+        {(date || place) && (
+          <p className="h-card-meta">
+            {date && <span className="h-card-date">{date}</span>}
+            {place && <span>{place}</span>}
+          </p>
+        )}
+      </div>
+      {photo}
+    </div>
+  )
+}
+
 function PhotoPicker({ value, onChange, label }) {
   const onFile = (e) => {
     const file = e.target.files?.[0]
@@ -472,19 +490,11 @@ function CheckupVaccine() {
       <AddLink typeId="checkup" />
       {checkups.map((c) => (
         <div key={c.date + c.hospital} className="h-checkup">
-          <div className="h-checkup-head">
-            <span className="h-checkup-date">{c.date}</span>
-            <span className="h-checkup-place">{c.hospital}</span>
-          </div>
-          <div className="h-checkup-body">
-            <Photo src={c.photo} label="報告照片" />
-            <AiBox items={c.ai} />
-          </div>
+          <CardHead title={c.date} place={c.hospital} photo={<Photo src={c.photo} label="報告照片" />} />
+          <AiBox items={c.ai} />
         </div>
       ))}
       <Disclaimer />
-
-      <hr className="h-dash" />
 
       <h3 className="h-sub">疫苗接種</h3>
       <AddLink typeId="vaccine" />
@@ -511,27 +521,21 @@ function Visits() {
       <AddLink typeId="visit" />
       {visits.map((v) => (
         <div key={v.date + v.reason} className="h-checkup">
-          <div className="h-checkup-head">
-            <span className="h-checkup-date">{v.date}</span>
-            <span className="h-checkup-place">{v.hospital}</span>
-          </div>
-          <p className="h-visit-reason">
-            {v.reason}
-            {v.followUp && <span className="h-visit-tag">{v.followUp === 1 ? '初診' : `第 ${v.followUp} 次回診`}</span>}
-          </p>
-          <div className="h-checkup-body">
-            <Photo src={v.photo} label="看診單" />
-            <div className="h-visit-side">
-              {v.reminders.length > 0 && (
-                <ul className="h-reminders">
-                  {v.reminders.map((r) => (
-                    <li key={r.text}><span aria-hidden="true">{r.icon}</span>{r.text}</li>
-                  ))}
-                </ul>
-              )}
-              <AiBox items={v.ai} title="✦ AI 綜合建議" />
-            </div>
-          </div>
+          <CardHead
+            title={v.reason}
+            tag={v.followUp && <span className="h-visit-tag">{v.followUp === 1 ? '初診' : `第 ${v.followUp} 次回診`}</span>}
+            date={v.date}
+            place={v.hospital}
+            photo={<Photo src={v.photo} label="看診單" />}
+          />
+          {v.reminders.length > 0 && (
+            <ul className="h-reminders">
+              {v.reminders.map((r) => (
+                <li key={r.text}><span aria-hidden="true">{r.icon}</span>{r.text}</li>
+              ))}
+            </ul>
+          )}
+          <AiBox items={v.ai} title="✦ AI 綜合建議" />
         </div>
       ))}
       <Disclaimer />
@@ -592,20 +596,20 @@ function MedicalHistory({ onMedChange }) {
     return (
       <div className="h-group">
         <h4 className="h-sub-sm">{label}</h4>
-        {items.length === 0 && <p className="h-ph h-small">暫無</p>}
+        {items.length === 0 && <p className="h-ph">暫無</p>}
         {items.map((m) => (
           <div key={m.id} className={`h-med ${m.ended ? 'ended' : ''}`}>
-            <div className="h-med-head">
-              <span className="h-med-name">
-                {m.name}
-                {m.ended && <span className="h-med-ended">已用完</span>}
-              </span>
-              <ReminderToggle on={m.remind} onChange={(on) => setRemind(m, on)} disabled={m.ended} />
-            </div>
+            <p className="h-med-name">
+              {m.name}
+              {m.ended && <span className="h-med-ended">已用完</span>}
+            </p>
             <p className="h-med-freq">{ROUTE[routeOf(m)]} · {freqText(m)}{m.time && ` · ${clockOf(m).join('、')}`}</p>
             {m.start && <p className="h-med-note">{toDot(m.start)} 開始</p>}
             {m.note && <p className="h-med-note">{m.note}</p>}
-            <Link to={`/records/health/medical/med?med=${m.id}`} state={{ inApp: true }} className="h-med-edit" onClick={rememberScroll} aria-label={`修改或刪除${m.name}`}>修改</Link>
+            <div className="h-med-foot">
+              <ReminderToggle on={m.remind} onChange={(on) => setRemind(m, on)} disabled={m.ended} />
+              <Link to={`/records/health/medical/med?med=${m.id}`} state={{ inApp: true }} className="h-med-edit" onClick={rememberScroll} aria-label={`修改或刪除${m.name}`}>修改</Link>
+            </div>
           </div>
         ))}
       </div>
@@ -618,23 +622,13 @@ function MedicalHistory({ onMedChange }) {
       <AddLink typeId="disease" />
       {sortedDiseases.map((d) => (
         <div key={d.name + d.date} className="h-checkup">
-          <div className="h-checkup-head">
-            <span className="h-injury-title">{d.name}</span>
-          </div>
-          {(d.date || d.place) && (
-            <p className="h-injury-meta">
-              <span className="h-checkup-date">{d.date}</span>
-              <span className="h-checkup-place">{d.place}</span>
-            </p>
-          )}
+          <CardHead title={d.name} date={d.date} place={d.place} />
           <dl className="h-injury-dl">
             {d.desc && (<><dt>處理方式</dt><dd>{d.desc}</dd></>)}
             {d.impact && (<><dt>之後要注意</dt><dd>{d.impact}</dd></>)}
           </dl>
         </div>
       ))}
-
-      <hr className="h-dash" />
 
       <h3 className="h-sub">用藥</h3>
       <AddLink typeId="med" />
@@ -675,13 +669,10 @@ function Reproduction() {
   const spay = spayOf(pet)
   return (
     <>
-      <p className="h-field"><span className="h-field-label">生育：</span><YesNoPick yes={births.length > 0} /></p>
+      <h3 className="h-sub">生育<YesNoPick yes={births.length > 0} /></h3>
       {births.map((b, i) => (
         <div key={b.date} className="h-checkup">
-          <div className="h-checkup-head">
-            <span className="h-checkup-date">第{['一', '二', '三'][i]}胎{'　'}{b.date}</span>
-            <span className="h-checkup-place">{b.hospital}</span>
-          </div>
+          <CardHead title={`第${['一', '二', '三'][i]}胎`} date={b.date} place={b.hospital} />
           <p className="h-kittens">
             <span aria-hidden="true">{'🐾'.repeat(b.kittens)}</span>
             共 <b>{b.kittens}</b> 隻
@@ -690,18 +681,15 @@ function Reproduction() {
         </div>
       ))}
 
-      <p className="h-field h-gap"><span className="h-field-label">結紮：</span><YesNoPick yes={Boolean(spay)} /></p>
+      <h3 className="h-sub">結紮<YesNoPick yes={Boolean(spay)} /></h3>
       {spay?.date && (
         <div className="h-checkup">
-          <div className="h-checkup-head">
-            <span className="h-checkup-date">{spay.date}</span>
-            <span className="h-checkup-place">{spay.hospital}</span>
-          </div>
+          <CardHead title={spay.date} place={spay.hospital} />
           <p className="h-note">{spay.note}</p>
         </div>
       )}
 
-      <p className="h-field h-gap"><span className="h-field-label">其他：</span></p>
+      <h3 className="h-sub">其他</h3>
       <Others />
     </>
   )
@@ -715,6 +703,7 @@ function Others() {
 
   return (
     <>
+      <AddLink typeId="other" />
       <ul className="h-others">
         {list.map((o, i) => (
           <li key={o.label + i}>
@@ -723,7 +712,6 @@ function Others() {
           </li>
         ))}
       </ul>
-      <AddLink typeId="other" />
     </>
   )
 }
@@ -734,18 +722,12 @@ function Others() {
 function InjuryCard({ x }) {
   return (
     <div className="h-checkup">
-      <div className="h-checkup-head">
-        <span className="h-injury-title">
-          {x.title}
-          {!x.congenital && <span className={`h-injury-type t-${x.type}`}>{x.type}</span>}
-        </span>
-      </div>
-      {(x.date || x.hospital) && (
-        <p className="h-injury-meta">
-          <span className="h-checkup-date">{x.date}</span>
-          <span className="h-checkup-place">{x.hospital}</span>
-        </p>
-      )}
+      <CardHead
+        title={x.title}
+        tag={!x.congenital && <span className={`h-injury-type t-${x.type}`}>{x.type}</span>}
+        date={x.date}
+        place={x.hospital}
+      />
       <dl className="h-injury-dl">
         <dt>簡述</dt>
         <dd>{x.desc}</dd>
@@ -1340,7 +1322,7 @@ function HealthSection({ section }) {
   }, [])
   const reminders = useReminders(pet)
   return (
-    <div className="history h-sec-page">
+    <div className="history h-sec-page h-detail-page">
       <PageHead title={section.title} onClose={close} label={`關閉，回到${pet.name}的詳細資料`} />
       <div className="h-sec-body">
         {section.body({ pet, ...reminders })}
