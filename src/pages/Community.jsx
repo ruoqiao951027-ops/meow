@@ -1096,6 +1096,7 @@ export default function Community() {
       {/* 左下角：搜尋標籤 */}
       <button type="button" className="cm-fab cm-fab-find" onClick={() => setSearching(true)} aria-label="搜尋標籤">
         <SearchIcon />
+        搜尋
       </button>
 
       {/* 右下角浮動按鈕：探索社群是「喜歡的內容」，我的貼文是「上傳新貼文」 */}
