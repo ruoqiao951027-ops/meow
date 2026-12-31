@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useState } from 'react'
 import { Link, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import PetArt from './components/PetArt.jsx'
 import TabBar from './components/TabBar.jsx'
 import Splash from './Splash.jsx'
 import Records from './pages/Records.jsx'
@@ -17,6 +18,7 @@ function NeedPet({ children }) {
   if (usePets().length) return children
   return (
     <div className="no-pet">
+      <PetArt face />
       <p>還沒有寵物資料</p>
       <Link to="/settings">到設定新增寵物</Link>
     </div>

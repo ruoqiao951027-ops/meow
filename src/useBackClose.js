@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 // 做法：每打開一頁，就在瀏覽紀錄裡多放一筆「同網址」的紀錄（state.sheet＝這時疊了幾頁）；
 // 按返回只會退掉這一筆。用 ✕ 或存檔關掉的，也會把多放的那一筆收回來，返回才不會按了沒反應
 const open = [] // 現在開著的頁面，最後一個在最上面
+let settling = 0
 const depth = () => window.history.state?.sheet ?? 0
 
 // 紀錄比開著的頁面多：收回多的（關掉了、重新整理過，或從別頁退回來）
@@ -35,7 +36,9 @@ export function useBackClose(onClose, enabled = true) {
     }
     return () => {
       open.splice(open.indexOf(page), 1)
-      setTimeout(settle) // 等一下再收：關掉一頁又馬上打開另一頁時，直接沿用同一筆
+      // 等一下再收：關掉一頁又馬上打開另一頁時，直接沿用同一筆；兩頁同時關掉時只收一次，才不會退過頭
+      clearTimeout(settling)
+      settling = setTimeout(settle)
     }
   }, [enabled])
 }

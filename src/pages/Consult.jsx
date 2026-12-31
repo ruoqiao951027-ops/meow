@@ -476,16 +476,16 @@ function PetMenu({ pets, petIdx, onPick }) {
     }
   }, [open])
 
-  const current = pets[petIdx] // 還沒選的時候是 undefined
-  const name = <span className="c-pet-name">{current?.name ?? '請選擇寵物'}</span>
+  const current = pets[petIdx]
+  const name = <span className="c-pet-name">{current.name}</span>
   if (pets.length < 2) return <p className="c-pet-now">{name}</p>
   return (
     <div className="c-pet-menu" ref={box} data-no-swipe>
       <button
         type="button"
-        className={`c-pet-now ${current ? '' : 'is-empty'}`}
+        className="c-pet-now"
         aria-expanded={open}
-        aria-label={current ? `正在諮詢 ${current.name}，切換寵物` : '請選擇寵物'}
+        aria-label={`正在諮詢 ${current.name}，切換寵物`}
         onClick={() => setOpen(!open)}
       >
         {name}
@@ -757,52 +757,11 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
   )
 }
 
-// 還沒選寵物：先不能提問，選好才進到那隻的對話
-function PickFirst({ pets, onPick }) {
-  return (
-    <div className="consult">
-      <div className="c-blobs" aria-hidden="true">
-        <span className="blob b1" />
-        <span className="blob b2" />
-        <span className="blob b3" />
-      </div>
-      <header className="c-top">
-        <PetMenu pets={pets} petIdx={-1} onPick={onPick} />
-      </header>
-      <div className="c-list">
-        <div className="c-row bot">
-          <span className="c-avatar" aria-hidden="true">🐾</span>
-          <div className="c-bubble">
-            <p>嗨！我是毛孩小幫手。請先從左上角選擇寵物，我會看過牠的紀錄再回答你。</p>
-          </div>
-        </div>
-      </div>
-      <div className="c-composer">
-        <div className="c-input-row">
-          <textarea rows={1} disabled placeholder="選好寵物就可以開始問囉" aria-label="輸入問題" />
-          <button type="button" className="c-send" disabled aria-label="送出">➤</button>
-        </div>
-      </div>
-      <FeatureTiles disabled />
-    </div>
-  )
-}
-
-let picked = false // 這次打開 App 後選過寵物了嗎：切到別頁再回來不用重選，重開 App 才會再問
-
+// 日常頁正在看哪一隻，這裡就是哪一隻的對話；在這裡換，日常頁也會跟著換
 export default function Consult() {
   const pets = usePets()
   const [petIdx, setPetIdx] = useCurrentPet()
-  const [ready, setReady] = useState(picked)
   const pet = pets[petIdx]
-  if (!ready && pets.length > 1) {
-    const onPick = (i) => {
-      picked = true
-      setPetIdx(i)
-      setReady(true)
-    }
-    return <PickFirst pets={pets} onPick={onPick} />
-  }
   // 換寵物時整個對話換成那隻的（各自保存）
   return <ConsultChat key={pet.id} pet={pet} petIdx={petIdx} onSwitchPet={setPetIdx} />
 }

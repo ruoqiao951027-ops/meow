@@ -17,7 +17,7 @@
   overflow: clip; /* 用 hidden 的話，下面的數字按鈕沒辦法停在分頁列上方 */
   /* 抵銷 .content 的上下內距，讓背景一路鋪到畫面最底（tabbar 後面） */
   margin: -20px -16px calc(-1 * var(--content-pb));
-  --dots-bottom: calc(88px + env(safe-area-inset-bottom)); /* 數字按鈕離畫面底部的距離：比下方分頁列高一點點 */
+  --dots-bottom: calc(88px + var(--tab-safe)); /* 數字按鈕離畫面底部的距離：比下方分頁列高一點點 */
   padding: 16px 16px var(--dots-bottom);
   min-height: 100dvh; display: flex; flex-direction: column;
   background: #fff;
@@ -47,7 +47,7 @@
 /* 寵物照片當背景：放在下半部，半透明，四邊慢慢淡成白色。想更明顯或更淡，改 --pet-bg（0～1） */
 .pet-bg {
   --pet-bg: .7;
-  position: absolute; left: 0; bottom: calc(60px + env(safe-area-inset-bottom)); width: 100%; height: auto; aspect-ratio: 1 / 1.1; object-fit: cover;
+  position: absolute; left: 0; bottom: calc(60px + var(--tab-safe)); width: 100%; height: auto; aspect-ratio: 1 / 1.1; object-fit: cover;
   opacity: 0; transition: opacity .35s;
   -webkit-mask: linear-gradient(transparent, #000 25%, #000 75%, transparent), linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
   -webkit-mask-composite: source-in;
@@ -256,14 +256,16 @@
 }
 
 /* 零食：吃幾次就排幾個 */
-.snack { border-top: 2px dotted var(--p-gray); }
-.snack-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.snack { border-top: 2px dotted var(--p-gray); padding-block: 10px; }
+.snack-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .snack-count { font-size: 14px; line-height: 24px; color: var(--ink-strong);     text-align: right;}
 .snack-count b { font-family: "Nunito", sans-serif; font-size: 20px; margin: 0 2px; }
-.treats { display: flex; align-items: center; gap: 4px; min-height: 20px; }
-.treats span { flex: 0 1 28px; min-width: 0; display: flex; } /* 小螢幕自動縮小 */
-.treats b { font-family: "Nunito", sans-serif; font-size: 13px; color: var(--ink-strong); }
-.treat { width: 100%; height: 18px; fill: var(--p-red); }
+/* 一排 5 個、最多兩排共 10 個，再多的寫成 +n（第 6 欄留給它，出現時圖示不會變小） */
+.treats { display: grid; grid-template-columns: repeat(5, minmax(0, 36px)) 26px; align-items: center; gap: 2px 4px; min-height: 22px; }
+.treats span { min-width: 0; display: flex; }
+.treats span:nth-child(5n + 1) { grid-column: 1; } /* 每 5 個換一排 */
+.treats b { grid-area: 2 / 6; font-family: "Nunito", sans-serif; font-size: 14px; line-height: 22px; white-space: nowrap; color: var(--ink-strong); }
+.treat { width: 100%; height: 22px; fill: var(--p-red); }
 .treat-eye { fill: #fff; }
 
 /* 確認視窗 */
@@ -345,6 +347,7 @@
   .tile-minus { width: 22px; height: 22px; }
   .tile-foot { gap: 2px; }
 }
+.tiles.tiles-own { margin: 8px 0 0; } /* 自填的項目：排在體重下面 */
 .notes-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 /* 體重：外觀和其他格一樣（.tile），只是右邊用打的 */
 .weight { gap: 6px; padding-left: 9px; cursor: text; }
