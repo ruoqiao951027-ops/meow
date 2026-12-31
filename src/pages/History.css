@@ -186,58 +186,60 @@
 .h-icon-pick button.on { border-color: var(--rose); background: var(--coral-soft); }
 
 /* 預留欄位 */
-.h-field { display: flex; align-items: baseline; gap: 2px; font-size: 14px; }
-.h-field-label { color: var(--ink); }
 .h-ph { color: var(--muted); }
-.h-row-between { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.h-dash { border: none; border-top: 1.5px dashed var(--line); margin: 4px 0; }
-.h-box {
-  min-height: 46px; padding: 10px; border: 1.5px solid var(--line); border-radius: 8px;
-  text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6;
+/* ---------- 詳細資料的五個頁面 ----------
+   字級只用五種：大標 18、卡片標題 17、內文 15、日期和醫院等次要資訊 14、小標籤 13 */
+.h-detail-page .h-sec-body { gap: 12px; font-size: 15px; }
+.h-detail-page .h-sub { min-height: 32px; font-size: 18px; }
+.h-detail-page .h-sub::before { height: 18px; }
+.h-detail-page .h-sec-body > .h-sub:not(:first-child), .h-detail-page .h-sec-body > .h-group:has(> .h-sub) { margin-top: 20px; } /* 每一大段之間 */
+.h-detail-page .h-sub .h-yn { margin-left: 4px; }
+.h-detail-page .disclaimer { margin: 4px 0 0; font-size: 13px; }
+
+/* 卡片：標題 → 日期、醫院 → 內容，每種紀錄都一樣 */
+.h-checkup, .h-med { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1.5px solid var(--line); border-radius: 14px; }
+.h-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.h-card-info { flex: 1; min-width: 0; }
+.h-card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--ink-strong); overflow-wrap: anywhere; }
+.h-card-title.is-date { font-family: "Nunito", sans-serif; font-weight: 800; }
+.h-card-meta { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 2px; font-size: 14px; line-height: 1.6; color: var(--ink); }
+.h-card-date { font-family: "Nunito", sans-serif; font-weight: 800; color: var(--rose); }
+.h-visit-tag, .h-injury-type, .h-med-ended, .h-vax-name, .h-other-label {
+  flex: none; padding: 1px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--ink-strong); background: var(--p-gray2);
 }
-/* 定期體檢 */
-.h-checkup { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; }
-.h-checkup-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.h-checkup-date { font-family: "Nunito", sans-serif; font-weight: 800; font-size: 14px; color: var(--rose); }
-.h-checkup-place { font-size: 13px; color: var(--ink); }
-.h-checkup-body { display: flex; gap: 10px; align-items: flex-start; }
+.h-visit-tag, .h-other-label { background: var(--coral-soft); color: var(--rose); }
+.h-injury-type.t-手術, .h-vax-name.rabies { background: var(--coral); color: #fff; }
+
 .h-report-photo {
-  flex: none; width: 64px; height: 84px; border-radius: 8px;
-  background: var(--p-gray2); display: grid; place-items: center;
-  font-size: 11px; color: var(--p-mute); text-align: center;
+  flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 10px;
+  background: var(--p-gray2); font-size: 13px; line-height: 1.35; color: var(--p-text2); text-align: center; text-wrap: balance; padding: 0 8px;
 }
-.h-ai { flex: 1; min-width: 0; background: var(--coral-soft); border-radius: 10px; padding: 7px 10px 8px; }
-.h-ai-tag { font-size: 12px; font-weight: 700; color: var(--rose); margin-bottom: 3px; }
-.h-ai ul { padding-left: 1.1em; display: flex; flex-direction: column; gap: 2px; }
-.h-ai li { font-size: 12.5px; line-height: 1.5; color: var(--ink-strong); }
+img.h-report-photo { padding: 0; object-fit: cover; }
+
+.h-injury-dl { display: flex; flex-direction: column; }
+.h-injury-dl dt { font-size: 14px; font-weight: 700; line-height: 1.6; color: var(--rose); }
+.h-injury-dl dd { font-size: 15px; line-height: 1.7; color: var(--ink-strong); }
+.h-injury-dl dd + dt { margin-top: 10px; }
+
+.h-ai { padding: 10px 12px; border-radius: 10px; background: var(--coral-soft); }
+.h-ai-tag { margin-bottom: 4px; font-size: 14px; font-weight: 700; color: var(--rose); }
+.h-ai ul { display: flex; flex-direction: column; gap: 4px; padding-left: 1.2em; }
+.h-ai li { font-size: 15px; line-height: 1.6; color: var(--ink-strong); }
 .h-ai li::marker { color: var(--rose); }
-.h-ai-note { font-size: 11px; color: var(--muted); text-align: right; }
+
+.h-reminders { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.h-reminders li { display: flex; gap: 8px; font-size: 15px; line-height: 1.6; color: var(--ink-strong); }
 
 /* 疫苗接種 */
 .h-vax { list-style: none; display: flex; flex-direction: column; }
-.h-vax li {
-  display: grid; grid-template-columns: auto auto 1fr; align-items: center; column-gap: 8px; row-gap: 2px;
-  padding: 7px 2px; border-bottom: 1px dashed var(--line);
-}
+.h-vax li { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 4px 10px; padding: 12px 2px; border-bottom: 1px dashed var(--line); }
 .h-vax li:last-child { border-bottom: none; }
-.h-vax-date { font-family: "Nunito", sans-serif; font-weight: 700; font-size: 13px; color: var(--ink-strong); }
-.h-vax-name { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 9px; color: var(--ink-strong); }
-.h-vax-name.rabies { background: var(--coral); color: #fff; }
-.h-vax-name.combo { background: var(--yellow); }
-.h-vax-place { font-size: 12.5px; color: var(--ink); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.h-vax-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
-
-img.h-report-photo { object-fit: cover; }
-
-/* 看診記錄 */
-.h-visit-reason { display: flex; align-items: center; gap: 6px; margin: -2px 0 8px; font-size: 15px; font-weight: 700; color: var(--ink-strong); }
-.h-visit-tag { font-size: 11px; font-weight: 700; color: var(--gold); background: var(--p-gray1); border-radius: 99px; padding: 1px 8px; }
-.h-visit-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.h-reminders { list-style: none; display: flex; flex-direction: column; gap: 3px; }
-.h-reminders li { display: flex; gap: 5px; font-size: 12.5px; line-height: 1.45; color: var(--ink-strong); }
+.h-vax-date { font-family: "Nunito", sans-serif; font-weight: 800; font-size: 15px; color: var(--ink-strong); }
+.h-vax-place { font-size: 14px; color: var(--ink); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-vax-note { grid-column: 1 / -1; font-size: 14px; line-height: 1.6; color: var(--ink); }
 
 /* 新增表單 */
-.h-add-block { align-self: stretch; padding: 8px 16px; text-align: center; font-size: 15px !important; }
+.h-add-block { align-self: stretch; padding: 9px 16px; text-align: center; font-size: 16px !important; }
 .h-voice-row { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; color: var(--rose); margin-bottom: -2px; }
 .h-form select {
   flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 8px; outline: none;
@@ -254,48 +256,35 @@ img.h-report-photo { object-fit: cover; }
 .h-photo-pick img { width: 100%; height: 100%; object-fit: cover; }
 
 /* 生育、結紮 */
-.h-yn { display: inline-flex; gap: 4px; }
+.h-yn { display: inline-flex; gap: 6px; }
 .h-yn button { cursor: pointer; background: #fff; }
 .h-yn button:disabled { cursor: default; opacity: .5; }
-.h-yn span, .h-yn button { font-family: "Nunito", sans-serif; font-size: 12px; font-weight: 700; padding: 0 9px; border-radius: 99px; color: var(--muted); border: 1.5px solid var(--line); }
+.h-yn button { min-height: 32px; }
+.h-yn span, .h-yn button { font-family: "Nunito", sans-serif; font-size: 14px; font-weight: 700; line-height: 1.6; padding: 0 13px; border-radius: 99px; color: var(--muted); border: 1.5px solid var(--line); }
 .h-yn .on { color: #fff; background: var(--coral); border-color: var(--coral); }
-.h-gap { margin-top: 4px; }
-.h-kittens { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 13px; color: var(--ink-strong); }
-.h-kittens b { font-family: "Nunito", sans-serif; font-size: 15px; }
-.h-note { font-size: 13px; line-height: 1.6; color: var(--ink-strong); background: var(--p-gray1); border-radius: 8px; padding: 6px 9px; }
+.h-kittens { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink-strong); }
+.h-kittens b { font-family: "Nunito", sans-serif; font-size: 17px; }
+.h-note { padding: 10px 12px; border-radius: 10px; background: var(--p-gray1); font-size: 15px; line-height: 1.7; color: var(--ink-strong); }
 
-/* 其他 */
-.h-others { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.h-others li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; line-height: 1.55; color: var(--ink-strong); }
-.h-other-label {
-  flex: none; font-size: 12px; font-weight: 700; color: var(--ink-strong);
-  background: var(--coral-soft); border-radius: 99px; padding: 0 9px;
-}
+/* 其他：小標籤在上、內容在下 */
+.h-others { list-style: none; display: flex; flex-direction: column; }
+.h-others li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 2px; border-bottom: 1px dashed var(--line); font-size: 15px; line-height: 1.7; color: var(--ink-strong); }
+.h-others li:last-child { border-bottom: none; }
 
 /* 傷病史 & 手術史 */
-.h-injury-title { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--ink-strong); }
-.h-injury-type { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 8px; color: var(--ink-strong); }
-.h-injury-type.t-手術 { background: var(--coral); color: #fff; }
-.h-injury-type.t-傷病 { background: var(--yellow); }
-.h-group { display: flex; flex-direction: column; gap: 8px; }
-.h-injury-meta { display: flex; justify-content: space-between; gap: 8px; margin: -4px 0 6px; }
-.h-injury-dl { margin-bottom: 8px; }
-.h-injury-dl dt { font-size: 12px; font-weight: 700; color: var(--gold); margin-top: 4px; }
-.h-injury-dl dd { font-size: 13px; line-height: 1.6; color: var(--ink-strong); }
+.h-group { display: flex; flex-direction: column; gap: 12px; }
 
 /* 用藥 */
-.h-sub-sm { font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 2px; }
-.h-small { font-size: 12px; }
-.h-med { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.h-sub-sm { margin-top: 6px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.h-med { gap: 4px; }
 .h-med.ended { background: var(--p-gray1); }
 .h-med.ended .h-med-name { color: var(--ink); }
-.h-med-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.h-med-name { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--ink-strong); }
-.h-med-ended { font-size: 11px; font-weight: 700; color: var(--ink); background: var(--p-gray2); border-radius: 99px; padding: 0 8px; }
-.h-med-freq { font-family: "Nunito", "LXGW WenKai TC", sans-serif; font-size: 13px; font-weight: 700; color: var(--rose); margin-top: 2px; }
-.h-med-note { font-size: 13px; line-height: 1.55; color: var(--ink-strong); margin-top: 2px; }
-.h-remind { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-.h-remind-label { font-size: 12px; color: var(--ink); }
+.h-med-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--ink-strong); overflow-wrap: anywhere; }
+.h-med-freq { font-family: "Nunito", "LXGW WenKai TC", sans-serif; font-size: 15px; font-weight: 700; line-height: 1.6; color: var(--rose); }
+.h-med-note { font-size: 15px; line-height: 1.7; color: var(--ink-strong); }
+.h-med-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.h-remind { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.h-remind-label { font-size: 14px; color: var(--ink); }
 .h-freq-row { align-items: center; }
 .h-freq-row select { flex: none; width: 76px; }
 .h-form .h-freq-row input[type="number"] { width: 58px; flex: none; font-family: "Nunito", sans-serif; }
@@ -376,9 +365,7 @@ img.h-report-photo { object-fit: cover; }
 .h-menu-tiles a:active { background: var(--p-red1); }
 .h-menu-tiles span { font-size: 32px; line-height: 1.2; }
 /* 用藥：修改、刪除 */
-.h-med { position: relative; }
-.h-med-edit { display: grid; place-items: center; text-decoration: none; color: inherit; position: absolute; right: 10px; bottom: 8px; min-height: 28px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 99px; background: #fff; font-size: 12.5px !important; font-weight: 700; cursor: pointer; }
-.h-med-freq, .h-med .h-med-note:last-of-type { padding-right: 60px; }
+.h-med-edit { display: grid; place-items: center; min-height: 34px; padding: 0 18px; border: 1.5px solid var(--p-gray); border-radius: 99px; background: #fff; font-size: 14px !important; font-weight: 700; color: inherit; text-decoration: none; cursor: pointer; }
 .h-med-start { flex: none; font-size: 14px; color: var(--ink); }
 .h-delete { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 6px; padding-top: 12px; border-top: 1.5px dashed var(--line); text-align: center; line-height: 1.6; color: var(--ink-strong); }
 .h-btn-delete { min-height: 36px; padding: 4px 18px; border: 1.5px solid var(--rose); border-radius: 99px; background: #fff; font-weight: 700; cursor: pointer; }
