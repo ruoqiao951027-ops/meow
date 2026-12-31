@@ -20,7 +20,7 @@
   overflow: hidden;
   /* 抵銷 .content 的上下內距，讓背景一路鋪到畫面最底（tabbar 後面） */
   margin: -20px -16px calc(-1 * var(--content-pb));
-  padding: 16px 16px calc(92px + env(safe-area-inset-bottom));
+  padding: 16px 16px calc(92px + var(--tab-safe));
   min-height: 100dvh;
   color: var(--ink);
   font-family: "LXGW WenKai TC", "Nunito", system-ui, sans-serif;
@@ -291,7 +291,7 @@ img.h-report-photo { padding: 0; object-fit: cover; }
 .h-freq-row span { font-size: 13px; color: var(--ink); }
 .h-center { align-items: center; }
 .h-toast {
-  position: fixed; bottom: calc(90px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 45;
+  position: fixed; bottom: calc(90px + var(--tab-safe)); left: 50%; transform: translateX(-50%); z-index: 45;
   max-width: calc(100% - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: var(--ink-strong); color: #fff; font-size: 13px; padding: 6px 14px; border-radius: 99px;
 }
@@ -299,7 +299,7 @@ img.h-report-photo { padding: 0; object-fit: cover; }
 /* 回到最上方（浮在 tabbar 上方、app 寬度內的右下角） */
 .history > .h-to-top {
   position: fixed; z-index: 45;
-  bottom: calc(90px + env(safe-area-inset-bottom));
+  bottom: calc(90px + var(--tab-safe));
   right: max(16px, calc(50% - var(--app-w) / 2 + 16px));
   width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
   display: grid; place-items: center;
@@ -329,6 +329,10 @@ img.h-report-photo { padding: 0; object-fit: cover; }
 
 /* 其中一頁：白底（標題列見 components/PageHead.css） */
 .h-sec-page { background: #fff; overflow: visible; }
+/* 詳細資料選單：月曆插圖放在畫面最下面 */
+.h-menu-page { display: flex; flex-direction: column; }
+.h-menu-page .pet-art { --art-h: 100px;  margin: auto; translate: -10px 30px; }
+.app.full .history.h-sec-page.h-menu-page { padding-bottom: calc(36px + env(safe-area-inset-bottom)); }
 .h-sec-body { display: flex; flex-direction: column; gap: 8px; }
 
 /* 從月曆進來的新增頁：欄位放大，字 16px 以上 iPhone 才不會自動放大畫面 */

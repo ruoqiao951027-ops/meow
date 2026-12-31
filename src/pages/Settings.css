@@ -15,9 +15,11 @@
   /* 抵銷 .content 的內距，讓底色鋪滿整頁（到 tabbar 後面） */
   margin: -20px -16px calc(-1 * var(--content-pb));
   padding: 20px 16px var(--content-pb);
-  min-height: 100dvh;
+  min-height: 100dvh; display: flex; flex-direction: column;
   background: var(--p-bg-settings);
 }
+/* 狗狗坐在導引列的「設定」正上方：設定是五格的最後一格，寬度就是畫面的 1/5 */
+.s-art { --art-h: min(80px, 24vw); width: calc(var(--app-w) / 5); margin: -13px -16px -18px auto; }
 .settings > .s-heading:first-child { margin-top: 4px; }
 .settings button, .s-sheet button { font: inherit; color: inherit; cursor: pointer; }
 .settings button:disabled, .s-sheet button:disabled { opacity: .5; cursor: default; }

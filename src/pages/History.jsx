@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import PetArt from '../components/PetArt.jsx'
 import { historyKey, useCurrentPet, usePets } from '../petStore.js'
 import { seedList, spayOf } from '../petSeed.js'
 import { ageShort } from '../petContext.js'
@@ -1296,7 +1297,7 @@ function HealthMenu() {
     lastScroll = null
   }, [])
   return (
-    <div className="history h-sec-page">
+    <div className="history h-sec-page h-menu-page">
       <PageHead title={[pet.name, pet.breed, ageShort(pet.birthday)].filter(Boolean).join(' · ')} onClose={close} label="關閉，回到日常" />
       <nav className="h-menu" aria-label={`${pet.name}的詳細資料`}>
         {SECTIONS.map((s) => (
@@ -1310,6 +1311,7 @@ function HealthMenu() {
         <Link to={`/settings?pet=${pet.id}`} state={{ inApp: true }}><span aria-hidden="true">⚙️</span>寵物設定</Link>
         <Link to="/records/health/report" state={{ inApp: true }}><span aria-hidden="true">📊</span>當月匯表</Link>
       </div>
+      <PetArt show={['cat','dog']}face className="s-art"/>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import PetArt from '../components/PetArt.jsx'
 import { FALLBACK_TAGS, FEED, MY_SEED, TAG_DB } from './communityData.js'
 import { deleteMyPost, loadLikes, loadMyPosts, saveLikes, saveMyPost } from '../communityStore.js'
 import { getNickname } from '../profile.js'
@@ -77,8 +78,35 @@ function Gallery({ post, onOpen }) {
   )
 }
 
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 5 5" />
+    </svg>
+  )
+}
+
+// 貼文上的 hashtag：點了看同一個標籤的照片
+function TagLinks({ tags, onTag }) {
+  return tags.map((t) => (
+    <button
+      key={t}
+      type="button"
+      className="cm-tag cm-tag-link"
+      onClick={(e) => {
+        e.stopPropagation() // 點標籤不要順便打開貼文
+        onTag(t)
+      }}
+      aria-label={`看 ${t} 的照片`}
+    >
+      {t}
+    </button>
+  ))
+}
+
 // ---------- 一則貼文：上方暱稱＋日期、中間照片、下方愛心數＋hashtag ----------
-function PostCard({ post, liked, onLike, onOpen }) {
+function PostCard({ post, liked, onLike, onOpen, onTag }) {
   const count = post.likes + (liked ? 1 : 0)
   // 點上方暱稱列或下方 hashtag 列的白色區塊，也會打開貼文（從第一張開始）
   const openFirst = () => onOpen(post, 0)
@@ -111,9 +139,7 @@ function PostCard({ post, liked, onLike, onOpen }) {
             <span>{count}</span>
           </span>
         )}
-        {post.tags.map((t) => (
-          <span key={t} className="cm-tag">{t}</span>
-        ))}
+        <TagLinks tags={post.tags} onTag={onTag} />
       </footer>
     </article>
   )
@@ -124,15 +150,18 @@ function PhotoPost({ post, liked, onLike, onOpen }) {
   return (
     <article className="cm-photo" aria-label={`${nickOf(post)}的貼文`}>
       <Gallery post={post} onOpen={onOpen} />
-      <button
-        type="button"
-        className={`cm-like cm-photo-like ${liked ? 'on' : ''}`}
-        onClick={() => onLike(post.id)}
-        aria-pressed={liked}
-        aria-label={liked ? '取消喜歡' : '喜歡'}
-      >
-        <Heart on={liked} />
-      </button>
+      {/* 自己的貼文不能按愛心 */}
+      {onLike && (
+        <button
+          type="button"
+          className={`cm-like cm-photo-like ${liked ? 'on' : ''}`}
+          onClick={() => onLike(post.id)}
+          aria-pressed={liked}
+          aria-label={liked ? '取消喜歡' : '喜歡'}
+        >
+          <Heart on={liked} />
+        </button>
+      )}
     </article>
   )
 }
@@ -141,7 +170,7 @@ function PhotoPost({ post, liked, onLike, onOpen }) {
 // 貼文的分享連結：打開後會直接顯示這篇貼文
 const postLink = (post) => `${location.origin}/community?post=${encodeURIComponent(post.id)}`
 
-function Lightbox({ post, start, linked, onClose, onEdit, onDelete }) {
+function Lightbox({ post, start, linked, onClose, onTag, onEdit, onDelete }) {
   const [i, setI] = useState(start)
   const n = post.media.length
   const go = useCallback((d) => setI((v) => (v + d + n) % n), [n])
@@ -301,7 +330,7 @@ function Lightbox({ post, start, linked, onClose, onEdit, onDelete }) {
           <p className="cm-lb-nick">
             {nickOf(post)} <span>{rocDate(post.date)}</span>
           </p>
-          <p className="cm-lb-tags">{post.tags.join(' ')}</p>
+          <p className="cm-lb-tags"><TagLinks tags={post.tags} onTag={onTag} /></p>
         </div>
         {n > 1 && <span className="cm-lb-count">{i + 1} / {n}</span>}
       </div>
@@ -312,19 +341,103 @@ function Lightbox({ post, start, linked, onClose, onEdit, onDelete }) {
 
 // ---------- 喜歡的內容：雙軌，依按愛心的時間由新到舊 ----------
 // 第 1、3、5… 篇放左軌，第 2、4、6… 篇放右軌（左右左右的順序），每軌各自往下接，不會留空隙
-function LikedSheet({ likes, onLike, onOpen, onClose }) {
+function LikedSheet({ likes, onLike, onOpen, onTag, onClose }) {
   const list = FEED.filter((p) => likes.has(p.id)).sort((a, b) => Number(likes.get(b.id)) - Number(likes.get(a.id)))
   const cols = [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)]
   return (
     <Sheet label="喜歡的內容" title={<><Heart on /> 喜歡的內容</>} onClose={onClose} className="cm-modal">
       {list.length === 0 ? (
-        <p className="cm-empty">還沒有按過愛心～看到喜歡的貼文，點下方的 ♡ 就會收進這裡。</p>
+        <><PetArt face /><p className="cm-empty">還沒有按過愛心～看到喜歡的貼文，點下方的 ♡ 就會收進這裡。</p></>
       ) : (
         <div className="cm-masonry">
           {cols.map((col, ci) => (
             <div key={ci} className="cm-col">
               {col.map((p) => (
-                <PostCard key={p.id} post={p} liked onLike={onLike} onOpen={onOpen} />
+                <PostCard key={p.id} post={p} liked onLike={onLike} onOpen={onOpen} onTag={onTag} />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
+// 左右兩軌，每篇放進目前比較短的那一軌
+function balance(posts) {
+  const cols = [[], []]
+  const h = [0, 0]
+  for (const p of posts) {
+    const c = h[0] <= h[1] ? 0 : 1
+    cols[c].push(p)
+    h[c] += (p.media.length === 1 ? 1 / (p.ratio ?? 1) : 1) + 0.05 // 0.05：貼文之間的空隙
+  }
+  return cols
+}
+
+// ---------- 搜尋標籤：列出標籤庫全部的標籤，有照片的排在前面 ----------
+function TagSearch({ posts, onTag, onClose }) {
+  const [query, setQuery] = useState('')
+  const count = useMemo(() => {
+    const m = new Map()
+    for (const p of posts) for (const t of new Set(p.tags)) m.set(t, (m.get(t) ?? 0) + 1)
+    return m
+  }, [posts])
+  const q = query.replace(/^[#＃\s]+/, '').trim().toLowerCase()
+  const hit = (t) => t.toLowerCase().includes(q)
+  const used = [...count.keys()].filter(hit).sort((a, b) => count.get(b) - count.get(a)) // 篇數多的在前
+  const rest = TAG_DB.filter((t) => !count.has(t) && hit(t))
+  const chip = (t) => (
+    <button key={t} type="button" className={`cm-chip ${count.has(t) ? 'has' : ''}`} onClick={() => onTag(t)}>
+      {t}
+      {count.has(t) && <small aria-label={`，${count.get(t)} 篇`}>{count.get(t)}</small>}
+    </button>
+  )
+  return (
+    <Sheet label="搜尋標籤" onClose={onClose} className="cm-modal cm-find">
+      <div className="cm-find-bar">
+        <SearchIcon />
+        <input
+          type="search"
+          enterKeyHint="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()}
+          placeholder="搜尋標籤，例如：柴犬"
+          aria-label="搜尋標籤"
+          autoComplete="off"
+        />
+      </div>
+      {used.length > 0 && (
+        <section>
+          <h2 className="cm-find-title">有照片的標籤</h2>
+          <div className="cm-chips">{used.map(chip)}</div>
+        </section>
+      )}
+      {rest.length > 0 && (
+        <section>
+          <h2 className="cm-find-title">還沒有照片的標籤</h2>
+          <div className="cm-chips">{rest.map(chip)}</div>
+        </section>
+      )}
+      {!used.length && !rest.length && <p className="cm-empty" role="status">找不到「{q}」相關的標籤，換個關鍵字試試看</p>}
+    </Sheet>
+  )
+}
+
+// ---------- 一個標籤的照片：別人的和自己的貼文都算，由新到舊 ----------
+function TagSheet({ tag, posts, likes, onLike, onOpen, onClose }) {
+  const list = posts.filter((p) => p.tags.includes(tag)).sort((a, b) => b.date.localeCompare(a.date))
+  return (
+    <Sheet label={tag} onClose={onClose} className="cm-modal">
+      {list.length === 0 ? (
+        <><PetArt face /><p className="cm-empty">還沒有 {tag} 的照片</p></>
+      ) : (
+        <div className="cm-masonry">
+          {balance(list).map((col, ci) => (
+            <div key={ci} className="cm-col">
+              {col.map((p) => (
+                <PhotoPost key={p.id} post={p} liked={likes.has(p.id)} onLike={p.mine ? undefined : onLike} onOpen={onOpen} />
               ))}
             </div>
           ))}
@@ -755,6 +868,8 @@ export default function Community() {
   const [likes, setLikes] = useState(loadLikes)
   const [lightbox, setLightbox] = useState(() => (linked ? { post: linked.post, index: 0, linked: true } : null)) // { post, index }
   const [showLiked, setShowLiked] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [tag, setTag] = useState(null) // 正在看哪個標籤的照片
   const [composing, setComposing] = useState(false) // false／true（新貼文）／貼文物件（編輯）
   const [mine, setMine] = useState([])
 
@@ -807,12 +922,15 @@ export default function Community() {
     }
   })
   // 我的貼文：依上傳時間由新到舊，第 1、3、5… 篇放左軌，第 2、4、6… 篇放右軌
-  const myColumns = useMemo(() => {
-    const list = [...mine, ...MY_SEED.filter((p) => !hiddenSeeds.includes(p.id)).map((p) => ({ ...p, mine: true, seed: true }))].sort(
-      (a, b) => b.date.localeCompare(a.date),
-    )
-    return [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)]
-  }, [mine, hiddenSeeds])
+  const myPosts = useMemo(
+    () =>
+      [...mine, ...MY_SEED.filter((p) => !hiddenSeeds.includes(p.id)).map((p) => ({ ...p, mine: true, seed: true }))].sort((a, b) =>
+        b.date.localeCompare(a.date),
+      ),
+    [mine, hiddenSeeds],
+  )
+  const myColumns = [myPosts.filter((_, i) => i % 2 === 0), myPosts.filter((_, i) => i % 2 === 1)]
+  const allPosts = useMemo(() => [...FEED, ...myPosts], [myPosts]) // 搜尋標籤用
 
   const toggleLike = useCallback((id) => {
     setLikes((prev) => {
@@ -829,6 +947,13 @@ export default function Community() {
     clearLink() // 關掉後網址回到 /community，重新整理不會又跳出來
     setLightbox(null)
   }, [])
+  const openTag = useCallback((t) => {
+    clearLink()
+    setLightbox(null) // 從放大的照片點標籤：關掉照片，換成那個標籤的頁面
+    setTag(t)
+  }, [])
+  const closeTag = useCallback(() => setTag(null), [])
+  const closeSearch = useCallback(() => setSearching(false), [])
   const closeLiked = useCallback(() => setShowLiked(false), [])
   const closeComposer = useCallback(() => setComposing(false), [])
 
@@ -882,6 +1007,8 @@ export default function Community() {
   // 編輯：關掉放大圖，打開預先填好的編輯視窗
   const edit = (p) => {
     closeLightbox()
+    setTag(null)
+    setSearching(false)
     setComposing(p)
   }
 
@@ -902,7 +1029,7 @@ export default function Community() {
   const onTouchStart = (e) => {
     touch.current = null
     // 彈出視窗裡滑動不算（視窗用 portal 放在 body，但 React 事件還是會冒泡到這裡）
-    if (e.touches.length !== 1 || e.target.closest?.('input, textarea, video[controls], .cm-backdrop, .cm-lightbox')) return
+    if (e.touches.length !== 1 || e.target.closest?.('input, textarea, video[controls], .page-sheet, .cm-lightbox')) return
     touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now() }
   }
   const onTouchEnd = (e) => {
@@ -919,17 +1046,7 @@ export default function Community() {
     window.scrollTo({ top: 0 })
   }, [tab])
 
-  // 探索社群：左右兩軌，每篇放進目前比較短的那一軌
-  const columns = useMemo(() => {
-    const cols = [[], []]
-    const h = [0, 0]
-    for (const p of FEED) {
-      const c = h[0] <= h[1] ? 0 : 1
-      cols[c].push(p)
-      h[c] += (p.media.length === 1 ? 1 / (p.ratio ?? 1) : 1) + 0.05 // 0.05：貼文之間的空隙
-    }
-    return cols
-  }, [])
+  const columns = useMemo(() => balance(FEED), []) // 探索社群
 
   return (
     <div className="community" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
@@ -960,13 +1077,13 @@ export default function Community() {
           {/* 我的貼文：有框的貼文（暱稱、愛心數、hashtag），左右兩軌 */}
           <section className={`cm-page ${tab === 1 ? 'on' : ''}`} aria-hidden={tab !== 1} inert={tab !== 1}>
             {myColumns[0].length === 0 ? (
-              <p className="cm-empty">還沒有貼文～按右下角的「上傳新貼文」分享毛孩的照片吧！</p>
+              <><PetArt face /><p className="cm-empty">還沒有貼文～按右下角的「上傳新貼文」分享毛孩的照片吧！</p></>
             ) : (
               <div className="cm-masonry">
                 {myColumns.map((col, ci) => (
                   <div key={ci} className="cm-col">
                     {col.map((p) => (
-                      <PostCard key={p.id} post={p} onOpen={openLightbox} />
+                      <PostCard key={p.id} post={p} onOpen={openLightbox} onTag={openTag} />
                     ))}
                   </div>
                 ))}
@@ -975,6 +1092,11 @@ export default function Community() {
           </section>
         </div>
       </div>
+
+      {/* 左下角：搜尋標籤 */}
+      <button type="button" className="cm-fab cm-fab-find" onClick={() => setSearching(true)} aria-label="搜尋標籤">
+        <SearchIcon />
+      </button>
 
       {/* 右下角浮動按鈕：探索社群是「喜歡的內容」，我的貼文是「上傳新貼文」 */}
       {tab === 0 ? (
@@ -992,7 +1114,9 @@ export default function Community() {
         </button>
       )}
 
-      {showLiked && <LikedSheet likes={likes} onLike={toggleLike} onOpen={openLightbox} onClose={closeLiked} />}
+      {showLiked && <LikedSheet likes={likes} onLike={toggleLike} onOpen={openLightbox} onTag={openTag} onClose={closeLiked} />}
+      {searching && <TagSearch posts={allPosts} onTag={openTag} onClose={closeSearch} />}
+      {tag && <TagSheet key={tag} tag={tag} posts={allPosts} likes={likes} onLike={toggleLike} onOpen={openLightbox} onClose={closeTag} />}
       {composing && (
         <Composer
           key={typeof composing === 'object' ? composing.id : 'new'}
@@ -1008,6 +1132,7 @@ export default function Community() {
           start={lightbox.index}
           linked={lightbox.linked}
           onClose={closeLightbox}
+          onTag={openTag}
           onEdit={lightbox.post.mine ? edit : undefined}
           onDelete={lightbox.post.mine ? remove : undefined}
         />

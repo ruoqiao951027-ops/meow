@@ -335,10 +335,13 @@ function PetSheet({ pet, day, onConfirm, onMealDone }) {
       obsCount: { ...p.obsCount, [k]: n > 0 ? String(n) : '' },
     }))
 
+  // 自填的項目：減到 0 次就不顯示（紀錄裡留著「沒有」，和共同飼主同步時才不會又跑回來）
+  const customObs = Object.keys(s.obs).filter((k) => !(k in initial.obs) && obsCountOf(k) > 0)
+
   const addObs = () => {
     const t = newObs.trim()
-    if (!t || t in s.obs) return
-    setObs(t, 1)
+    if (!t) return
+    setObs(t, Math.min(obsCountOf(t) + 1, MAX_COUNT)) // 新的從 1 次開始；已經有的就再加一次
     setNewObs('')
   }
 
@@ -396,10 +399,10 @@ function PetSheet({ pet, day, onConfirm, onMealDone }) {
               </p>
               <div className="treats" aria-hidden="true">
                 {/* 吃幾次畫幾個，最多 5 個；還沒吃就留空 */}
-                {Array.from({ length: Math.min(s.snack, 5) }, (_, i) => (
+                {Array.from({ length: Math.min(s.snack, 10) }, (_, i) => (
                   <span key={i}><Treat species={pet.species} /></span>
                 ))}
-                {s.snack > 5 && <b>+{s.snack - 5}</b>}
+                {s.snack > 10 && <b>+{s.snack - 10}</b>}
               </div>
             </div>
           </div>
@@ -412,10 +415,11 @@ function PetSheet({ pet, day, onConfirm, onMealDone }) {
           <ul className="tiles">
             <CountTile label="內服藥" count={s.oral} onChange={(n) => set({ oral: n })} />
             <CountTile label="外用藥" count={s.topical} onChange={(n) => set({ topical: n })} />
-            {Object.keys(s.obs).map((k) => (
+            {Object.keys(initial.obs).map((k) => (
               <CountTile key={k} label={k} count={obsCountOf(k)} onChange={(n) => setObs(k, n)} />
             ))}
           </ul>
+          {/* 體重和自填輸入格固定在這一排，自填的項目往下加，不會擠到它們 */}
           <div className="notes-foot">
             <label className={`tile weight ${s.weight ? 'on' : ''}`}>
               <span className="tile-icon" aria-hidden="true">⚖️</span>
@@ -439,6 +443,13 @@ function PetSheet({ pet, day, onConfirm, onMealDone }) {
               <button type="submit" aria-label="新增觀察">+</button>
             </form>
           </div>
+          {customObs.length > 0 && (
+            <ul className="tiles tiles-own">
+              {customObs.map((k) => (
+                <CountTile key={k} label={k} count={obsCountOf(k)} onChange={(n) => setObs(k, n)} />
+              ))}
+            </ul>
+          )}
         </div>
 
       </section>

@@ -101,18 +101,36 @@
 .cm-like.cm-photo-like svg { width: 24px; height: 24px; fill: rgba(30, 30, 36, .3); stroke: #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
 .cm-like.cm-photo-like.on svg { fill: var(--coral); }
 .cm-tag { font-size: 11.5px; color: var(--p-wine); white-space: nowrap; }
+/* 可以點的標籤：字一樣大，上下多一點可以按的範圍 */
+button.cm-tag-link.cm-tag { padding: 5px 0; margin: -4px 0; border: 0; background: none; cursor: pointer; font-size: 11.5px; color: var(--p-wine); }
+button.cm-tag-link.cm-tag:active { text-decoration: underline; }
+.cm-lb-tags button.cm-tag-link.cm-tag { margin: 0 10px 0 0; font-size: 13.5px; color: var(--p-red3); }
 
 /* ---------- 我喜歡的內容（右下角浮動按鈕） ---------- */
 .cm-fab {
   position: fixed; z-index: 41;
   right: max(16px, calc(50% - var(--app-w) / 2 + 16px));
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  bottom: calc(92px + var(--tab-safe));
   display: inline-flex; align-items: center; gap: 5px;
   padding: 8px 14px; border: 1.5px solid var(--ink-strong); border-radius: 99px;
   background: #fff; box-shadow: 0 4px 12px rgba(63, 64, 72, .18); cursor: pointer;
   font-size: 13.5px; font-weight: 700; color: var(--ink-strong) !important;
 }
 .cm-fab svg { width: 17px; height: 17px; fill: none; stroke: var(--ink-strong); stroke-width: 1.8; }
+
+/* 左下角的放大鏡：和右邊的按鈕同高 */
+.cm-fab.cm-fab-find { right: auto; left: max(16px, calc(50% - var(--app-w) / 2 + 16px)); justify-content: center; width: 44px; height: 44px; margin-bottom: -2px; padding: 0; }
+.cm-fab-find svg { width: 21px; height: 21px; stroke-width: 2.1; stroke-linecap: round; }
+
+/* 搜尋標籤 */
+.cm-find-bar { position: sticky; top: calc(67px + env(safe-area-inset-top)); z-index: 4; margin: -16px -16px 0; padding: 14px 16px 10px; background: #fff; }
+.cm-find-bar svg { position: absolute; left: 29px; top: 50%; width: 19px; height: 19px; margin-top: -8px; fill: none; stroke: var(--p-mute); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.page-sheet .cm-find-bar input { width: 100%; height: 44px; padding: 0 12px 0 40px; border: 1.5px solid var(--p-gray); border-radius: 12px; background: #fff; font: inherit; font-size: 16px; color: var(--p-text); -webkit-appearance: none; appearance: none; }
+.cm-find-title { margin: 14px 0 10px; font-size: 15px; font-weight: 700; color: var(--ink-strong); }
+.cm-find .cm-chips { gap: 8px; }
+.cm-find button.cm-chip { min-height: 36px; padding: 4px 13px; font-size: 14px; color: var(--ink) !important; }
+.cm-find button.cm-chip.has { border-color: var(--p-red3); background: var(--p-red1); font-weight: 700; color: var(--p-wine) !important; }
+.cm-find .cm-chip small { margin-left: 5px; font-family: "Nunito", sans-serif; font-size: 12px; font-weight: 800; opacity: .75; }
 
 .cm-cam { width: 18px; height: 18px; fill: none; stroke: var(--ink-strong); stroke-width: 1.8; stroke-linejoin: round; }
 

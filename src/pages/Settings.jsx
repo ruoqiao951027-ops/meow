@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import PetArt from '../components/PetArt.jsx'
 import { MAX_MEALS, addPet, getPets, updatePet, usePets } from '../petStore.js'
 import { createInvite, deletePet, importPet, isShared, joinHome, leaveHome, lookupInvite, syncNow, useSyncState } from '../petSync.js'
 import { getNickname, setNickname } from '../profile.js'
@@ -179,7 +180,6 @@ function OwnerSheet({ shared, onClose, onDone }) {
           <span>名稱</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} required />
         </label>
-        <p className="s-note">社群發文、共同飼主看到的都是這個名稱。</p>
         <button type="submit" className="s-ok" disabled={!name.trim()}>儲存</button>
       </form>
       {shared && (
@@ -363,12 +363,14 @@ function PetDetail({ pet, shared, backClose, onClose, onDone }) {
 
 // ---------- 設定頁 ----------
 function SyncStatus({ sync, shared }) {
-  const text = sync.error || (sync.busy ? '同步中…' : sync.syncedAt ? (shared ? '已和共同飼主同步' : '寵物 ID 已可使用') : '')
+  // 沒有共同飼主時平常不顯示；雲端還沒設定資料庫的提示也不顯示（真的去用共用碼時，那一頁會說明）
+  const error = !shared && sync.error.includes('還沒有設定同步用的資料庫') ? '' : sync.error
+  const text = error || (shared ? (sync.busy ? '同步中…' : sync.syncedAt ? '已和共同飼主同步' : '') : '')
   if (!text) return null
   return (
-    <p className={`s-sync ${sync.error ? 'bad' : ''}`} role="status">
+    <p className={`s-sync ${error ? 'bad' : ''}`} role="status">
       {text}
-      {sync.error && !sync.busy && <button type="button" onClick={() => syncNow().catch(() => {})}>重試</button>}
+      {error && !sync.busy && <button type="button" onClick={() => syncNow().catch(() => {})}>重試</button>}
     </p>
   )
 }
@@ -432,6 +434,7 @@ export default function Settings() {
         <button type="button" className="s-row s-add" onClick={() => show('add-pet')}>＋ 新增寵物</button>
       </div>
       <SyncStatus sync={sync} shared={shared} />
+      <PetArt show={['dog']} face className="s-art" />
 
       {open === 'owner' && <OwnerSheet shared={shared} {...sheet} />}
       {open === 'add-owner' && <AddOwner {...sheet} />}

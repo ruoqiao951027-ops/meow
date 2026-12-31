@@ -21,8 +21,10 @@ body { font-family: system-ui, "Noto Sans TC", sans-serif; background: var(--p-g
 /* HDR 照片／影片照一般亮度顯示：iPhone 的 HDR 照片在 Safari 會特別亮、整個畫面跟著變灰（支援這個設定的瀏覽器才有效） */
 img, video { dynamic-range-limit: standard; }
 
+/* 導引列在 iPhone 底部多留的高度：手機給的安全區約 34px，但黑色橫條只佔最下面約 14px，全留會太高，所以少 20px。想再矮或再高改這個 20px */
+:root { --tab-safe: max(0px, env(safe-area-inset-bottom) - 20px); }
 /* 每頁底部要留給分頁列的空間；日常、紀錄、諮詢頁用負的 margin 抵銷它，三個地方共用這個值 */
-:root { --content-pb: calc(96px + env(safe-area-inset-bottom)); }
+:root { --content-pb: calc(96px + var(--tab-safe)); }
 /* App 的寬度：手機一律滿版（大支的手機有 440px 寬），平板、電腦上維持 430px 置中 */
 :root { --app-w: 430px; }
 @media (max-width: 600px) { :root { --app-w: 100vw; } }
@@ -33,7 +35,7 @@ img, video { dynamic-range-limit: standard; }
 .tabbar {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
   z-index: 40; /* 蓋在頁面內容之上；確認視窗等彈窗用 50 再蓋過它 */
-  width: 100%; max-width: var(--app-w); height: calc(78px + env(safe-area-inset-bottom));
+  width: 100%; max-width: var(--app-w); height: calc(78px + var(--tab-safe));
   display: flex; align-items: flex-end; gap: 0;
   pointer-events: none; /* 抽出來的書籤上方空白可以點到後面的頁面 */
 }
@@ -41,7 +43,7 @@ img, video { dynamic-range-limit: standard; }
   pointer-events: auto;
   position: relative; z-index: 1;
   /* 下端多留 12px 藏在畫面外，往上抽出時底部才不會露出空隙；並延伸蓋滿 iPhone 底部安全區 */
-  flex: 1; height: calc(82px + env(safe-area-inset-bottom)); margin-bottom: -12px;
+  flex: 1; height: calc(82px + var(--tab-safe)); margin-bottom: -12px;
   display: flex; flex-direction: column; align-items: center; gap: 0;
   padding-top: 6px;
   --c: var(--p-gray);
