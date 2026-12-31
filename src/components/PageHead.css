@@ -23,7 +23,7 @@ button.x-close.dark:active { background: rgba(255, 255, 255, .25); }
 /* ---------- 整頁 ---------- */
 .page-sheet {
   --coral: var(--p-red); --coral-soft: var(--p-red1); --ink: var(--p-text2); --ink-strong: var(--p-text); --rose: var(--p-wine); --line: var(--p-gray2); --muted: var(--p-mute);
-  position: fixed; inset: 0; z-index: 60; width: 100%; max-width: 430px; margin: 0 auto;
+  position: fixed; inset: 0; z-index: 60; width: 100%; max-width: var(--app-w); margin: 0 auto;
   overflow-y: auto; overscroll-behavior: contain; background: #fff; color: var(--ink);
   padding: 0 16px calc(32px + env(safe-area-inset-bottom));
   font-family: "LXGW WenKai TC", "Nunito", system-ui, sans-serif; font-size: 14px;

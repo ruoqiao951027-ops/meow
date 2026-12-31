@@ -105,7 +105,7 @@
 /* ---------- 我喜歡的內容（右下角浮動按鈕） ---------- */
 .cm-fab {
   position: fixed; z-index: 41;
-  right: max(16px, calc(50% - 215px + 16px));
+  right: max(16px, calc(50% - var(--app-w) / 2 + 16px));
   bottom: calc(92px + env(safe-area-inset-bottom));
   display: inline-flex; align-items: center; gap: 5px;
   padding: 8px 14px; border: 1.5px solid var(--ink-strong); border-radius: 99px;
@@ -130,10 +130,10 @@
   touch-action: pan-y;
 }
 .cm-lightbox button { font: inherit; }
-.cm-lb-stage { display: grid; place-items: center; width: 100%; max-width: 430px; height: 72dvh; padding: 0 8px; }
+.cm-lb-stage { display: grid; place-items: center; width: 100%; max-width: var(--app-w); height: 72dvh; padding: 0 8px; }
 .cm-lb-stage .cm-media-el { max-width: 100%; max-height: 72dvh; width: auto; height: auto; border-radius: 8px; animation: cm-fade .25s ease; }
 .cm-lb-close {
-  position: absolute; z-index: 4; top: calc(11px + env(safe-area-inset-top)); right: max(16px, calc(50% - 215px + 16px));
+  position: absolute; z-index: 4; top: calc(11px + env(safe-area-inset-top)); right: max(16px, calc(50% - var(--app-w) / 2 + 16px));
 }
 /* 照片中間左右兩側的箭頭：看得到的圓圈小（不擋照片），可以按的範圍大（透明的長條） */
 .cm-lb-arrow {
@@ -147,9 +147,9 @@
   transition: background .15s;
 }
 .cm-lb-arrow:active span, .cm-lb-arrow:hover span { background: rgba(255, 255, 255, .85); }
-.cm-lb-arrow.left { left: max(0px, calc(50% - 215px)); }
+.cm-lb-arrow.left { left: max(0px, calc(50% - var(--app-w) / 2)); }
 .cm-lb-arrow.left span { padding-right: 2px; }
-.cm-lb-arrow.right { right: max(0px, calc(50% - 215px)); }
+.cm-lb-arrow.right { right: max(0px, calc(50% - var(--app-w) / 2)); }
 .cm-lb-arrow.right span { padding-left: 2px; }
 
 /* 分享選單 */
@@ -182,8 +182,8 @@
 .cm-lb-top {
   position: absolute; z-index: 3;
   top: calc(16px + env(safe-area-inset-top));
-  left: max(12px, calc(50% - 215px + 12px));
-  right: max(66px, calc(50% - 215px + 66px)); /* ✕ 44px＋邊距 */
+  left: max(12px, calc(50% - var(--app-w) / 2 + 12px));
+  right: max(66px, calc(50% - var(--app-w) / 2 + 66px)); /* ✕ 44px＋邊距 */
   display: flex; flex-wrap: wrap; gap: 5px;
 }
 .cm-lb-btn {

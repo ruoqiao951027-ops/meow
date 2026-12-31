@@ -7,6 +7,7 @@ import { apiPost } from '../apiClient.js'
 import Sheet from '../components/Sheet.jsx'
 import { CloseButton } from '../components/PageHead.jsx'
 import { useOverlay } from '../useOverlay.js'
+import { useTopColor } from '../topColor.js'
 import './Community.css'
 
 const TABS = ['探索社群', '我的貼文']
@@ -144,6 +145,7 @@ function Lightbox({ post, start, linked, onClose, onEdit, onDelete }) {
   const [i, setI] = useState(start)
   const n = post.media.length
   const go = useCallback((d) => setI((v) => (v + d + n) % n), [n])
+  useTopColor('#1e1e24')
   useOverlay(onClose, undefined, !linked) // 從分享連結打開的，返回就回到原本的地方
 
   useEffect(() => {

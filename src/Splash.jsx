@@ -1,3 +1,4 @@
+import { useTopColor } from './topColor.js'
 import { useEffect, useState } from 'react'
 import catIcon from './assets/main_icon.webp' // 由 main_icon.PNG 縮小而來，底色和開場背景相同
 import dogIcon from './assets/main_icon_2.webp' // 由 main_icon_2.jpg 縮小而來，大小、底色和貓的那張一樣
@@ -47,6 +48,7 @@ function assetsReady(mainIcon) {
 }
 
 export default function Splash({ onDone }) {
+  useTopColor('#f8d9de')
   const [species] = useState(pickSpecies)
   const mainIcon = species === 'dog' ? dogIcon : catIcon
   const [ready, setReady] = useState(false)
