@@ -228,8 +228,7 @@ function Choice({ label, options, value, onChange }) {
   )
 }
 
-// isNew：新增寵物時，性別和結紮也是必填；修改舊資料時維持選填，之前沒填過的寵物才不會卡住不能存
-function PetForm({ initial, submitText, onSubmit, isNew = false }) {
+function PetForm({ initial, submitText, onSubmit }) {
   const [f, setF] = useState({ ...EMPTY, ...initial })
   const [error, setError] = useState('')
   const set = (patch) => setF((p) => ({ ...p, ...patch }))
@@ -248,21 +247,14 @@ function PetForm({ initial, submitText, onSubmit, isNew = false }) {
     e.preventDefault()
     const info = { ...f, name: f.name.trim(), breed: f.breed.trim(), note: f.note.trim() }
     if (!info.name || !info.breed) return setError('請填寫名字和品種')
-    const missing = isNew ? [!info.sex && '性別', !info.neutered && '結紮'].filter(Boolean) : []
+    const missing = [!info.sex && '性別', !info.neutered && '結紮'].filter(Boolean)
     if (missing.length) return setError(`請選擇${missing.join('和')}`)
     if (!onSubmit(info)) setError('手機的儲存空間不足，沒辦法儲存')
   }
-  // 必填時點了只能換，不能取消
-  const pick = (key, v) => {
-    set({ [key]: !isNew && v === f[key] ? '' : v })
+  const pick = (patch) => {
+    set(patch)
     setError('')
   }
-  const sexAndNeutered = (
-    <>
-      <Choice label="性別" options={[['male', '公'], ['female', '母']]} value={f.sex} onChange={(v) => pick('sex', v)} />
-      <Choice label="結紮" options={[['yes', '已結紮'], ['no', '未結紮']]} value={f.neutered} onChange={(v) => pick('neutered', v)} />
-    </>
-  )
   return (
     <form className="s-form" onSubmit={submit}>
       <p className="s-group">必填</p>
@@ -274,7 +266,8 @@ function PetForm({ initial, submitText, onSubmit, isNew = false }) {
       </label>
       <label className="s-field"><span>生日</span><input type="date" value={f.birthday} onChange={(e) => set({ birthday: e.target.value })} min="1990-01-01" max={today()} required /></label>
       <Choice label="一天吃幾餐" options={Array.from({ length: MAX_MEALS }, (_, i) => [i + 1, i + 1])} value={f.meals} onChange={(meals) => set({ meals })} />
-      {isNew && sexAndNeutered}
+      <Choice label="性別" options={[['male', '公'], ['female', '母']]} value={f.sex} onChange={(sex) => pick({ sex })} />
+      <Choice label="結紮" options={[['yes', '已結紮'], ['no', '未結紮']]} value={f.neutered} onChange={(neutered) => pick({ neutered })} />
 
       <p className="s-group optional">非必填</p>
       <div className="s-field">
@@ -285,7 +278,6 @@ function PetForm({ initial, submitText, onSubmit, isNew = false }) {
         </label>
         {f.photo && <button type="button" className="s-text-btn" onClick={() => set({ photo: null })}>移除</button>}
       </div>
-      {!isNew && sexAndNeutered}
       <label className="s-field">
         <span>體重（kg）</span>
         <input inputMode="decimal" value={f.weight} onChange={(e) => set({ weight: e.target.value.replace(/[^\d.]/g, '').slice(0, 6) })} />
@@ -308,7 +300,6 @@ function AddPet({ onClose, onDone }) {
       <Tabs options={[['new', '領養新寵物'], ['import', '從他人過繼']]} value={tab} onChange={setTab} />
       {tab === 'new' ? (
         <PetForm
-          isNew
           submitText="確定"
           onSubmit={(info) => {
             const pet = addPet(info)
