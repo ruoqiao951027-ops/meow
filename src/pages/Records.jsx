@@ -509,9 +509,10 @@ export default function Records() {
   }
 
   return (
-    <div className="records">
-      {/* 背景色塊 */}
+    <div className={`records ${pets[page]?.photo ? 'has-photo' : ''}`}>
+      {/* 背景：上面是色塊；下面在寵物有照片時是淡淡的照片，沒有照片時也是色塊。換寵物時慢慢換過去 */}
       <div className="blobs" aria-hidden="true">
+        {pets.map((p, i) => p.photo && <img key={p.id} className={`pet-bg ${i === page ? 'on' : ''}`} src={p.photo} alt="" />)}
         <svg className="blob blob-coral" viewBox="0 0 200 160"><path d="M0 0h200c-6 40-40 52-78 58-44 7-58 44-82 86C28 162 10 160 0 156z" /></svg>
         <svg className="blob blob-yellow" viewBox="0 0 200 140"><path d="M0 0h200v128c-30 18-62 0-80-24C98 76 60 70 30 44 12 28 2 14 0 0z" /></svg>
         <svg className="blob blob-blue" viewBox="0 0 120 220"><path d="M120 0v220H40c-24-24-6-56 18-80 22-22 4-56 20-90C88 28 104 8 120 0z" /></svg>

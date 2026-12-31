@@ -44,6 +44,21 @@
 .blob-blue { bottom: 120px; right: 0; width: 22%; fill: var(--blue); }
 .blob-green { bottom: 50px; left: 0; width: 55%; fill: var(--green); }
 
+/* 寵物照片當背景：放在下半部，半透明，四邊慢慢淡成白色。想更明顯或更淡，改 --pet-bg（0～1） */
+.pet-bg {
+  --pet-bg: .7;
+  position: absolute; left: 0; bottom: calc(60px + env(safe-area-inset-bottom)); width: 100%; height: auto; aspect-ratio: 1 / 1.1; object-fit: cover;
+  opacity: 0; transition: opacity .35s;
+  -webkit-mask: linear-gradient(transparent, #000 25%, #000 75%, transparent), linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(transparent, #000 25%, #000 75%, transparent), linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+  mask-composite: intersect;
+}
+.pet-bg.on { opacity: var(--pet-bg); }
+.blob { transition: opacity .35s; }
+.has-photo :is(.blob-blue, .blob-green) { opacity: 0; }
+.has-photo :is(.feed, .todo, .notes) { background: rgba(255, 255, 255, .72); } /* 照片上的卡片白一點，字才清楚 */
+
 /* ---------- 寵物切換（左右滑 / 分頁按鈕） ---------- */
 .pet-pager {
   margin: -6px -16px 0; padding: 6px 0 10px; /* 留空間給卡片陰影 */
