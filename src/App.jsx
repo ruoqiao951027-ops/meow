@@ -9,6 +9,7 @@ const Consult = lazy(() => import('./pages/Consult.jsx'))
 import Community from './pages/Community.jsx'
 import Settings from './pages/Settings.jsx'
 import { usePets } from './petStore.js'
+import { usePageTopColor } from './topColor.js'
 import { useAutoSync, useSyncState } from './petSync.js'
 
 // 日常、紀錄、諮詢都需要至少一隻寵物
@@ -35,6 +36,7 @@ export default function App() {
   const { pathname } = useLocation()
   const full = FULL_PAGE.test(pathname)
   useAutoSync(pathname)
+  usePageTopColor(pathname, usePets().length > 0)
   const { version } = useSyncState() // 收到共同飼主的更新時換 key，頁面會重新讀取資料
   return (
     <div className={`app ${full ? 'full' : ''}`}>

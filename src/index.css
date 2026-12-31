@@ -23,14 +23,17 @@ img, video { dynamic-range-limit: standard; }
 
 /* 每頁底部要留給分頁列的空間；日常、紀錄、諮詢頁用負的 margin 抵銷它，三個地方共用這個值 */
 :root { --content-pb: calc(96px + env(safe-area-inset-bottom)); }
-.app { max-width: 430px; min-height: 100vh; margin: 0 auto; background: #fff; }
+/* App 的寬度：手機一律滿版（大支的手機有 440px 寬），平板、電腦上維持 430px 置中 */
+:root { --app-w: 430px; }
+@media (max-width: 600px) { :root { --app-w: 100vw; } }
+.app { max-width: var(--app-w); min-height: 100vh; margin: 0 auto; background: #fff; }
 .content { padding: 20px 16px var(--content-pb); }
 
 /* 底部分頁：五張灰色書籤並排貼齊，目前的分頁是深紅色，顏色一路延伸到畫面最底，目前的分頁往上抽出 */
 .tabbar {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
   z-index: 40; /* 蓋在頁面內容之上；確認視窗等彈窗用 50 再蓋過它 */
-  width: 100%; max-width: 430px; height: calc(78px + env(safe-area-inset-bottom));
+  width: 100%; max-width: var(--app-w); height: calc(78px + env(safe-area-inset-bottom));
   display: flex; align-items: flex-end; gap: 0;
   pointer-events: none; /* 抽出來的書籤上方空白可以點到後面的頁面 */
 }
@@ -71,6 +74,12 @@ img, video { dynamic-range-limit: standard; }
 @keyframes tab-dot { from { transform: scale(0); } }
 .tab:active:not(.active) { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) { .tab { transition: none; } }
+
+/* 日常、紀錄、諮詢的最上緣：淡粉色慢慢淡掉，和手機狀態列（時間、電量）的底色接在一起。狀態列顏色在 topColor.js */
+:is(.blobs, .h-blobs, .c-blobs)::after {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 72px;
+  background: linear-gradient(var(--p-red2), rgba(248, 217, 222, 0));
+}
 
 /* 左右滑換寵物後，新的那頁從滑動方向進來 */
 .swipe-in-left { animation: swipe-in-left .28s ease-out; }

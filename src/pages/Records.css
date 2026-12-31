@@ -35,7 +35,7 @@
 /* ---------- 背景色塊 ---------- */
 /* 固定在畫面上：上下滑的時候只有內容移動，背景不動 */
 .blobs {
-  position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px;
+  position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: var(--app-w);
   overflow: hidden; pointer-events: none; z-index: 0;
 }
 .blob { position: absolute; display: block; }
