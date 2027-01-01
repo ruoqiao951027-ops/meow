@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { PETS, useCurrentPet } from '../petStore.js'
+import { useCurrentPet, usePets } from '../petStore.js'
 import { buildPetContext, latestWeight } from '../petContext.js'
 import { VoiceButton } from '../VoiceInput.jsx'
 import { candidatesText, matchFoods } from '../foodMatch.js'
 import { DATA_DATE, FLAG_LABEL, PRODUCTS, TYPE_LABEL, feedingText, findProduct, nutritionText, productUrl, rxLabel, speciesLabel } from '../data/royalCanin.js'
-import { healthStats, healthStatsText, recentSnackAvg } from '../healthReport.js'
+import { MIN_DAYS, healthStats, healthStatsText, recentSnackAvg } from '../healthReport.js'
 import HealthCard from './HealthCard.jsx'
 import { consumeSwipeDir, useSwipePet } from '../useSwipePet.js'
 import { clearChat, sendMessage, setViewing, stopReply, useChat } from '../consultStore.js'
 import Disclaimer, { DISCLAIMER } from '../Disclaimer.jsx'
+import Sheet from '../components/Sheet.jsx'
 import './Consult.css'
 
 // AI 回答最後一行「推薦商品：AN24、DR25」→ 拆出來顯示成商品卡片
@@ -308,12 +308,9 @@ function PortionSheet({ pet, onSubmit, onClose }) {
     onSubmit(lines.join('\n'), f.photos, hidden)
   }
 
-  // 放到 body 底下，浮在整個畫面（含 tabbar）上面，不受對話頁版面影響
-  return createPortal(
-    <div className="c-modal-backdrop" onClick={onClose}>
-      <form className="c-modal" role="dialog" aria-modal="true" aria-label="份量計算" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
-        <button type="button" className="c-modal-close" onClick={onClose} aria-label="關閉">✕</button>
-        <h2 className="c-modal-title">⚖️ 份量計算</h2>
+  return (
+    <Sheet label="份量計算" title="⚖️ 份量計算" onClose={onClose} className="c-modal">
+      <form className="c-form" onSubmit={submit}>
         <p className="c-sheet-hint">輸入 {pet.name} 正在吃或想試的飼料和零食，AI 會分析成分、扣掉零食熱量，算出每餐份量。</p>
         <label className="c-field">
           <span>從皇家商品選擇（選填，會自動帶入熱量與成分）</span>
@@ -450,8 +447,7 @@ function PortionSheet({ pet, onSubmit, onClose }) {
           <button type="submit" className="c-btn">開始計算</button>
         </div>
       </form>
-    </div>,
-    document.body,
+    </Sheet>
   )
 }
 
@@ -462,7 +458,68 @@ function suggestionsFor(pet) {
     : [`${pet.name}早上吐了一次毛球，需要看醫生嗎？`, '貓咪一直舔毛舔到禿一塊怎麼辦？', '當月匯表在哪裡看？']
 }
 
+// 左上角選寵物：平常只顯示現在這隻，點開才列出全部，養再多隻也不會擠
+function PetMenu({ pets, petIdx, onPick }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef(null)
+
+  // 點選單以外的地方或按 Esc 就收起來
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e) => !box.current?.contains(e.target) && setOpen(false)
+    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const current = pets[petIdx]
+  const name = <span className="c-pet-name">{current.name}</span>
+  if (pets.length < 2) return <p className="c-pet-now">{name}</p>
+  return (
+    <div className="c-pet-menu" ref={box} data-no-swipe>
+      <button
+        type="button"
+        className="c-pet-now"
+        aria-expanded={open}
+        aria-label={`正在諮詢 ${current.name}，切換寵物`}
+        onClick={() => setOpen(!open)}
+      >
+        {name}
+        <svg className="c-pet-arrow" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6l4.5-4.5" /></svg>
+      </button>
+      {open && (
+        <ul className="c-pet-list" aria-label="切換諮詢的寵物">
+          {pets.map((p, i) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                className={i === petIdx ? 'on' : ''}
+                aria-current={i === petIdx ? 'true' : undefined}
+                onClick={() => {
+                  setOpen(false)
+                  if (i !== petIdx) onPick(i)
+                }}
+              >
+                <span className="c-pet-photo" aria-hidden="true">
+                  {p.photo ? <img src={p.photo} alt="" /> : p.species === 'dog' ? '🐶' : '🐱'}
+                </span>
+                <span className="c-pet-name">{p.name}</span>
+                {i === petIdx && <span className="c-pet-check" aria-hidden="true">✓</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function ConsultChat({ pet, petIdx, onSwitchPet }) {
+  const pets = usePets()
   const swipe = useSwipePet(petIdx, onSwitchPet)
   const [enterDir] = useState(consumeSwipeDir)
   // 對話存在 consultStore：離開這頁時回答會在背景繼續，回來就看得到
@@ -515,6 +572,7 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
   // 健康週報：App 先算分數與趨勢（卡片），AI 再解讀並給下一步
   const healthReport = () => {
     const s = healthStats(pet)
+    if (s.recordedDays < MIN_DAYS) return window.alert(`${pet.name}近 4 週只有 ${s.recordedDays} 天的日常紀錄，記滿 ${MIN_DAYS} 天後才能產生健康週報。`)
     send(`【健康週報】幫我看看${pet.name}最近 4 週的狀況。`, [], healthStatsText(s), { kind: 'health', report: s })
   }
 
@@ -544,16 +602,10 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
       </div>
 
       <header className="c-top">
-        <div className="c-pets" role="tablist" aria-label="切換諮詢的寵物">
-          {PETS.map((p, i) => (
-            <button key={p.id} type="button" role="tab" aria-selected={i === petIdx} className={i === petIdx ? 'on' : ''} onClick={() => onSwitchPet(i)}>
-              {p.name}
-            </button>
-          ))}
-        </div>
+        <PetMenu pets={pets} petIdx={petIdx} onPick={onSwitchPet} />
         {messages.length > 0 && (
           <button type="button" className="c-clear" onClick={clear}>
-            清除對話
+            <span aria-hidden="true">🗑️</span> 清除對話
           </button>
         )}
       </header>
@@ -705,9 +757,11 @@ function ConsultChat({ pet, petIdx, onSwitchPet }) {
   )
 }
 
+// 日常頁正在看哪一隻，這裡就是哪一隻的對話；在這裡換，日常頁也會跟著換
 export default function Consult() {
+  const pets = usePets()
   const [petIdx, setPetIdx] = useCurrentPet()
-  const pet = PETS[petIdx]
+  const pet = pets[petIdx]
   // 換寵物時整個對話換成那隻的（各自保存）
   return <ConsultChat key={pet.id} pet={pet} petIdx={petIdx} onSwitchPet={setPetIdx} />
 }

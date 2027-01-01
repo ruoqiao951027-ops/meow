@@ -1,0 +1,4 @@
+/* 空白處的貓狗插圖（裝飾用，點不到）。大小改 --art-h：高度；透明度改 opacity（0～1） */
+.pet-art { --art-h: 130px; flex: none; display: flex; align-items: flex-end; justify-content: center; gap: 14px; padding-top: 28px; pointer-events: none; user-select: none; opacity: .5; }
+.pet-art img { flex: none; width: auto; height: var(--art-h); }
+.pet-art.face img:last-child { transform: scaleX(-1); }

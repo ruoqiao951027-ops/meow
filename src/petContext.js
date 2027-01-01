@@ -1,14 +1,8 @@
 // 把一隻寵物在日常頁、紀錄頁的資料整理成一段文字，當作 AI 諮詢的背景
 import { historyKey } from './petStore.js'
-import { DOG } from './pages/historyDogData.js'
-import * as CAT from './pages/historyCatData.js'
+import { seedList, spayOf } from './petSeed.js'
 
-const CAT_SEED = {
-  checkups: CAT.CHECKUPS, vaccines: CAT.VACCINES, visits: CAT.VISITS, diseases: CAT.DISEASES,
-  meds: CAT.MEDS, injuries: CAT.INJURIES, others: CAT.OTHERS, births: CAT.BIRTHS, spay: CAT.SPAY,
-}
-
-// 與紀錄頁相同的存檔 key；還沒存過就用假資料
+// 與紀錄頁相同的存檔 key；示範寵物還沒存過就用假資料
 const STORE_KEYS = {
   checkups: 'meow-checkups', vaccines: 'meow-vaccines-v2', visits: 'meow-visits', diseases: 'meow-diseases',
   meds: 'meow-meds', injuries: 'meow-injuries', others: 'meow-others',
@@ -23,17 +17,26 @@ function readJSON(key) {
 }
 
 function listOf(pet, name) {
-  const seed = (pet.species === 'dog' ? DOG : CAT_SEED)[name]
-  return readJSON(historyKey(pet, STORE_KEYS[name])) ?? seed ?? []
+  return readJSON(historyKey(pet, STORE_KEYS[name])) ?? seedList(pet, name)
+}
+
+function ageMonths(birthday) {
+  const b = new Date(birthday)
+  const now = new Date()
+  const months = (now.getFullYear() - b.getFullYear()) * 12 + now.getMonth() - b.getMonth()
+  return now.getDate() < b.getDate() ? months - 1 : months
 }
 
 export function ageText(birthday) {
-  const b = new Date(birthday)
-  const now = new Date()
-  let months = (now.getFullYear() - b.getFullYear()) * 12 + now.getMonth() - b.getMonth()
-  if (now.getDate() < b.getDate()) months -= 1
+  const months = ageMonths(birthday)
   const y = Math.floor(months / 12)
   return y > 0 ? `${y} 歲 ${months % 12} 個月` : `${months} 個月`
+}
+
+// 日常頁用的簡短版：滿 1 歲顯示歲數，未滿 1 歲顯示月份數
+export function ageShort(birthday) {
+  const months = ageMonths(birthday)
+  return months >= 12 ? `${Math.floor(months / 12)} 歲` : `${months} 個月`
 }
 
 // 日常頁每天一筆，找出有填體重的日子
@@ -53,7 +56,7 @@ export function weightHistory(pet) {
   return out.sort((a, b) => a.date.localeCompare(b.date))
 }
 
-// 最近一次的體重：日常頁 → 體檢 AI 建議裡的「體重 x kg」
+// 最近一次的體重：日常頁 → 體檢 AI 建議裡的「體重 x kg」 → 新增寵物時填的
 export function latestWeight(pet) {
   const w = weightHistory(pet).at(-1)
   if (w) return w.kg
@@ -61,7 +64,7 @@ export function latestWeight(pet) {
     const m = c.ai?.join('').match(/體重\s*([\d.]+)\s*kg/)
     if (m) return Number(m[1])
   }
-  return ''
+  return Number(pet.weight) || ''
 }
 
 function todayRecord(pet) {
@@ -74,8 +77,9 @@ const bullet = (arr) => arr.map((x) => `- ${x}`).join('\n') || '- （無）'
 
 export function buildPetContext(pet) {
   const species = pet.species === 'dog' ? '狗' : '貓'
-  const spay = pet.species === 'dog' ? DOG.spay : CAT_SEED.spay
-  const births = pet.species === 'dog' ? DOG.births : CAT_SEED.births
+  const spay = spayOf(pet)
+  const births = seedList(pet, 'births')
+  const neuterText = spay ? `已結紮${spay.date ? `（${spay.date}）` : ''}` : pet.neutered === 'no' ? '未結紮' : '未記錄'
   const weights = weightHistory(pet).slice(-6)
   const today = todayRecord(pet)
   const meds = listOf(pet, 'meds')
@@ -96,8 +100,8 @@ export function buildPetContext(pet) {
 物種：${species}
 生日：${pet.birthday.replaceAll('-', '.')}（${ageText(pet.birthday)}）
 一天吃 ${pet.meals} 餐
-結紮：${spay ? `已結紮（${spay.date}）` : '未結紮'}${births.length ? `；生產過 ${births.length} 胎` : ''}
-體重：${weights.length ? weights.map((w) => `${w.date} ${w.kg} kg`).join('、') : latestWeight(pet) ? `約 ${latestWeight(pet)} kg（最近一次體檢）` : '未記錄'}
+${pet.sex ? `性別：${pet.sex === 'male' ? '公' : '母'}\n` : ''}結紮：${neuterText}${births.length ? `；生產過 ${births.length} 胎` : ''}
+體重：${weights.length ? weights.map((w) => `${w.date} ${w.kg} kg`).join('、') : latestWeight(pet) ? `約 ${latestWeight(pet)} kg（體檢或基本資料）` : '未記錄'}${pet.note ? `\n飼主備註：${pet.note}` : ''}
 
 今天的日常紀錄：
 ${bullet(todayLines)}

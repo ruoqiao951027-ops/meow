@@ -1,0 +1,31 @@
+/* 當月匯表：顏色變數由外層的 .history 提供 */
+.report-range { font-size: 14px; text-align: center; color: var(--ink); margin-top: 2px; }
+.report-h3 {
+  margin: 26px 0 12px;
+}
+.report-delta { margin-left: auto; font-family: "Nunito", sans-serif; font-size: 15px; color: var(--ink-strong); }
+.report-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.report-tile {
+  display: flex; flex-direction: column; align-items: center; padding: 8px 4px 6px; border-radius: 14px;
+}
+.report-tile.t-yellow { background: var(--p-gray1); }
+.report-tile.t-coral { background: var(--p-red1); }
+.report-tile small { font-size: 14px; color: var(--ink); }
+.report-tile b { font-family: "Nunito", sans-serif; font-size: 26px; font-weight: 800; line-height: 1.2; }
+.report-tile span { font-size: 13px; color: var(--ink); }
+.report-obs { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.report-obs li {
+  display: flex; align-items: baseline; gap: 4px;
+  border: 1.5px solid var(--line); border-radius: 99px; padding: 3px 12px; font-size: 15px;
+}
+.report-obs b { font-family: "Nunito", sans-serif; font-size: 17px; }
+
+/* 體重折線圖 */
+.wchart { display: block; width: 100%; height: auto; touch-action: none; }
+.wchart-grid { stroke: var(--p-gray2); stroke-width: 1; }
+.wchart-axis { font-family: "Nunito", sans-serif; font-size: 9px; fill: var(--ink); }
+.wchart-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.wchart-line { fill: none; stroke: var(--p-wine); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.wchart-dot { fill: var(--p-wine); stroke: #fff; stroke-width: 2; }
+.wchart-tip rect { fill: var(--ink-strong); }
+.wchart-tip text { font-family: "Nunito", sans-serif; font-size: 9.5px; font-weight: 700; fill: #fff; }

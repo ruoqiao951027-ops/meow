@@ -1,4 +1,5 @@
-﻿# 產生 App 圖示 PNG（主畫面、iPhone 加入主畫面用）：珊瑚色底＋白色肉球，和 public/favicon.svg 同一個圖案
+﻿# 舊版：現在的圖示是由 src/assets/main_icon.PNG 產生的貓咪月曆圖，執行這支會蓋回紅底肉球
+# 產生 App 圖示 PNG（主畫面、iPhone 加入主畫面用）：紅色底＋白色肉球，和 public/favicon.svg 同一個圖案
 # 用法：powershell -ExecutionPolicy Bypass -File scripts/make-icons.ps1
 Add-Type -AssemblyName System.Drawing
 
@@ -15,7 +16,7 @@ function MakeIcon($size, $path, $rounded, $padding) {
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.SmoothingMode = 'AntiAlias'
   $g.Clear([System.Drawing.Color]::Transparent)
-  $bg = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml('#fbc4b6'))
+  $bg = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml('#d03249'))
   if ($rounded) {
     $r = $size * 112 / 512 * 2
     $gp = New-Object System.Drawing.Drawing2D.GraphicsPath

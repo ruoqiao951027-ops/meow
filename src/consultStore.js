@@ -141,6 +141,15 @@ export async function sendMessage(petId, { text, images = [], hidden = '', meta 
 
 export const stopReply = (petId) => ctrls.get(petId)?.abort()
 
+// 寵物被刪除：對話一起刪掉
+export function forgetChat(petId) {
+  stopReply(petId)
+  unread.delete(petId)
+  chats.delete(petId)
+  localStorage.removeItem(storeKey(petId))
+  emit()
+}
+
 export function clearChat(petId) {
   stopReply(petId)
   unread.delete(petId)

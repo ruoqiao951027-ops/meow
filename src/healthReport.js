@@ -1,6 +1,7 @@
 // AI 健康週報：從日常頁近 4 週的紀錄算出趨勢與健康分數（規則計算），再交給 AI 解讀
-// 還沒有紀錄的日子用示範資料補上，展示時才看得出趨勢；使用者真的有記錄的日子一律以真實資料為準
+// 示範寵物還沒有紀錄的日子用示範資料補上，展示時才看得出趨勢；使用者真的有記錄的日子一律以真實資料為準
 const DAYS = 28
+export const MIN_DAYS = 3 // 至少要有幾天紀錄才算分數
 
 const pad = (n) => String(n).padStart(2, '0')
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -84,7 +85,8 @@ export function healthStats(pet) {
     const date = dayKey(d)
     const isToday = i === DAYS - 1
     if (real[date]) return { date, rec: real[date], demo: false }
-    return { date, rec: isToday ? null : demoDay(pet, i, date), demo: !isToday }
+    const demo = Boolean(pet.demo) && !isToday
+    return { date, rec: demo ? demoDay(pet, i, date) : null, demo }
   })
   const recent = rows.slice(-7).filter((r) => r.rec)
   const base = rows.slice(0, DAYS - 7).filter((r) => r.rec)
@@ -112,7 +114,9 @@ export function healthStats(pet) {
   const mealsPct = recent.length ? Math.round((sum(recent, (r) => (r.rec.meals || []).filter(Boolean).length) / (recent.length * pet.meals)) * 100) : null
   const moodRecent = avg(recent.map((r) => r.rec.mood).filter(Boolean))
   const moodBase = avg(base.map((r) => r.rec.mood).filter(Boolean))
-  const oralMissed = recent.filter((r) => !Number(r.rec.oral)).length
+  // 近 4 週都沒吃內服藥，代表本來就沒有在用藥，不算漏
+  const onOral = rows.some((r) => Number(r.rec?.oral) > 0)
+  const oralMissed = onOral ? recent.filter((r) => !Number(r.rec.oral)).length : 0
   // 外用藥：本週有在點的話，算中間漏掉的天數
   const topicalDays = recent.map((r) => Number(r.rec.topical) || 0)
   const firstTopical = topicalDays.findIndex((n) => n > 0)
@@ -169,6 +173,7 @@ export function healthStats(pet) {
 
 // 給 AI 看的數據摘要
 export function healthStatsText(s) {
+  if (s.recordedDays < MIN_DAYS) return `【App 計算的健康數據】${s.pet} 近 4 週只有 ${s.recordedDays} 天的日常紀錄，不足以計算趨勢與分數。`
   const lines = [
     `【App 計算的健康數據】${s.pet}，期間 ${s.range}（近 4 週，最近 7 天為「本週」）`,
     `健康分數：${s.score} 分（${s.label}）；扣分原因：${s.flags.join('、') || '無'}`,

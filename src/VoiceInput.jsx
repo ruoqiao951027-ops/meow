@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import Sheet from './components/Sheet.jsx'
 import './VoiceInput.css'
 
 // 瀏覽器內建語音辨識（Chrome / Edge / Safari）；Firefox 不支援時改成打字模擬
@@ -77,27 +77,12 @@ function VoicePanel({ title, examples, parse, onApply, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    // 開著的時候背後的頁面不捲動
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
-  }, [onClose])
-
   const status = !SR
     ? '這個瀏覽器不支援語音，可以打字模擬或點範例'
     : error || (listening ? '聆聽中…說完停一下就好' : '按一下麥克風開始說話')
 
-  return createPortal(
-    <div className="vi-backdrop" onClick={onClose}>
-      <div className="vi-panel" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <p className="vi-title">{title}</p>
-
+  return (
+    <Sheet label={title} onClose={onClose} className="vi-panel">
         <button
           type="button"
           className={`vi-big-mic ${listening ? 'on' : ''}`}
@@ -159,9 +144,7 @@ function VoicePanel({ title, examples, parse, onApply, onClose }) {
             填入
           </button>
         </div>
-      </div>
-    </div>,
-    document.body,
+    </Sheet>
   )
 }
 
