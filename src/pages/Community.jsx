@@ -26,7 +26,7 @@ function rocDate(iso) {
 // 自己的貼文顯示設定頁暱稱
 const nickOf = (post) => post.nick ?? getNickname()
 
-// ---------- 一張照片／影片（檔案還沒放進資料夾時顯示淺色佔位圖） ----------
+// ---------- 一張照片、影片（檔案還沒放進資料夾時顯示淺色佔位圖） ----------
 // natural：照片照原本的比例顯示（單張貼文用）；ratio：照片讀不到時佔位圖的比例
 function Media({ item, full = false, natural = false, ratio = 1 }) {
   const [broken, setBroken] = useState(false)
