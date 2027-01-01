@@ -23,7 +23,7 @@ function rocDate(iso) {
   return `${y - 1911}/${m}/${d}`
 }
 
-// 自己的貼文顯示設定頁的暱稱
+// 自己的貼文顯示設定頁暱稱
 const nickOf = (post) => post.nick ?? getNickname()
 
 // ---------- 一張照片／影片（檔案還沒放進資料夾時顯示淺色佔位圖） ----------
