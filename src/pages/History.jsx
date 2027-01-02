@@ -1052,14 +1052,6 @@ export default function History() {
     setModeState(next)
   }
 
-  const showsToday = mode === 'week' ? weekDays.includes(todayKey) : todayKey.startsWith(`${y}-${pad(m + 1)}`)
-  const goToday = () => {
-    setDir(0)
-    setWeek(weekStartOf(todayKey))
-    setView({ y: now.getFullYear(), m: now.getMonth() })
-    setSelected(null)
-  }
-
   const visible = mode === 'week' ? weekDays.includes(selected) : selected?.startsWith(`${y}-${pad(m + 1)}`)
   const selDay = selected && visible ? selected : null
   const page = mode === 'week' ? week : `${y}-${m}` // 換頁時重新播放滑進來的動畫
@@ -1098,11 +1090,6 @@ export default function History() {
           ))}
         </div>
       </header>
-      {!showsToday && (
-        <p className="h-today-row">
-          <button type="button" className="h-today-btn" onClick={goToday}>回到今天</button>
-        </p>
-      )}
 
       {mode === 'week' ? (
         /* 週檢視：一天一列，行程直接寫出來，字比較大 */

@@ -79,11 +79,6 @@
 }
 .h-mode button.on { background: var(--rose); color: #fff !important; }
 .h-week-label b { font-family: "Nunito", sans-serif; font-size: 20px; font-weight: 800; color: var(--ink-strong); }
-.h-today-row { display: flex; justify-content: center; margin: -4px 0 10px; }
-.h-today-btn {
-  min-height: 32px; padding: 0 14px; border: 1.5px solid var(--rose); border-radius: 99px; background: #fff; cursor: pointer;
-  font-size: 14px !important; font-weight: 700; color: var(--rose) !important;
-}
 
 /* 換頁時從滑動的方向滑進來 */
 .h-cal, .h-week { touch-action: pan-y; }
