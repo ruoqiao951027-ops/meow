@@ -65,7 +65,8 @@
 }
 .h-month button:active { background: var(--coral-soft); }
 .h-month-label { min-width: 118px; text-align: center; font-family: "Nunito", sans-serif; font-size: 16px; color: var(--ink); }
-.h-month-label b { font-family: "LXGW WenKai TC", sans-serif; font-size: 26px; font-weight: 700; color: var(--ink-strong); }
+/* 週、月的日期用同一種字（週的日期比較長，字級 24px 才放得下切換鈕） */
+.h-month-label b { font-family: "LXGW WenKai TC", sans-serif; font-size: 24px; font-weight: 700; color: var(--ink-strong); }
 
 /* 標題列：日期置中，週／月切換在同一行的右邊 */
 .h-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 0 -16px 12px; padding: 0 8px; }
@@ -78,7 +79,6 @@
   font-size: 16px; font-weight: 700; color: var(--ink) !important;
 }
 .h-mode button.on { background: var(--rose); color: #fff !important; }
-.h-week-label b { font-family: "Nunito", sans-serif; font-size: 20px; font-weight: 800; color: var(--ink-strong); }
 
 /* 換頁時從滑動的方向滑進來 */
 .h-cal, .h-week { touch-action: pan-y; }
