@@ -934,19 +934,65 @@ function ToTop() {
 const isDay = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k ?? '') && !Number.isNaN(Date.parse(k))
 const MAX_CHIPS = 3 // 一格最多放幾筆行程
 
+// 日期字串（YYYY-MM-DD）的加減：週檢視用
+const partsOf = (k) => k.split('-').map(Number)
+const addDays = (k, n) => {
+  const [y, m, d] = partsOf(k)
+  const t = new Date(y, m - 1, d + n)
+  return keyOf(t.getFullYear(), t.getMonth(), t.getDate())
+}
+const weekStartOf = (k) => {
+  const [y, m, d] = partsOf(k)
+  return addDays(k, -new Date(y, m - 1, d).getDay()) // 一週從星期日開始，和月曆一樣
+}
+
+// 週／月檢視：記在手機裡，從新增頁回來或下次打開都維持同一種
+const VIEW_KEY = 'meow-history-view'
+const readMode = () => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'month' ? 'month' : 'week'
+  } catch {
+    return 'week'
+  }
+}
+
+// 左右滑動換頁：手指往左滑是下一頁，往右滑是上一頁（跟翻書一樣）
+function useSwipe(onShift) {
+  const start = useRef(null)
+  return {
+    onTouchStart: (e) => {
+      const t = e.touches[0]
+      start.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+    },
+    onTouchEnd: (e) => {
+      const s = start.current
+      start.current = null
+      if (!s) return
+      const t = e.changedTouches[0]
+      const dx = t.clientX - s.x
+      const dy = t.clientY - s.y
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) onShift(dx < 0 ? 1 : -1)
+    },
+  }
+}
+
 export default function History() {
   const pets = usePets()
   const now = new Date()
+  const todayKey = keyOf(now.getFullYear(), now.getMonth(), now.getDate())
   // 選到的日期記在網址（?day=），從新增頁回來時才會停在同一天
   const [params, setParams] = useSearchParams()
   const day = params.get('day')
   const selected = isDay(day) ? day : null
   const setSelected = (k) => setParams(k ? { day: k } : {}, { replace: true })
   const [first] = useState(selected)
+  const [mode, setModeState] = useState(readMode)
   const [view, setView] = useState(() => {
-    const [y, m] = (selected ?? keyOf(now.getFullYear(), now.getMonth(), 1)).split('-').map(Number)
+    const [y, m] = partsOf(selected ?? todayKey)
     return { y, m: m - 1 }
   })
+  const [week, setWeek] = useState(() => weekStartOf(selected ?? todayKey)) // 這一週的星期日
+  const [dir, setDir] = useState(0) // 換頁的方向：1 下一頁、-1 上一頁，決定滑進來的動畫
   const [lastSel, setLastSel] = useState(selected) // 最後點過的日期：收合動畫期間繼續顯示它的內容
   const pickDay = (k) => {
     const next = k === selected ? null : k
@@ -967,20 +1013,55 @@ export default function History() {
   const { y, m } = view
   const firstWeekday = new Date(y, m, 1).getDay()
   const daysInMonth = new Date(y, m + 1, 0).getDate()
-  const todayKey = keyOf(now.getFullYear(), now.getMonth(), now.getDate())
   const cells = [
     ...Array(firstWeekday).fill(null),
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
   ]
   while (cells.length % 7) cells.push(null)
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(week, i))
 
-  const shiftMonth = (delta) => {
-    const d = new Date(y, m + delta, 1)
-    setView({ y: d.getFullYear(), m: d.getMonth() })
+  // 換到上一頁／下一頁：週檢視一次一週，月曆一次一個月
+  const shift = (delta) => {
+    setDir(delta)
+    if (mode === 'week') {
+      setWeek((w) => addDays(w, delta * 7))
+    } else {
+      const d = new Date(y, m + delta, 1)
+      setView({ y: d.getFullYear(), m: d.getMonth() })
+    }
     setSelected(null)
   }
+  const swipe = useSwipe(shift)
 
-  const selDay = selected && selected.startsWith(`${y}-${pad(m + 1)}`) ? Number(selected.slice(8)) : null
+  // 切換週／月：停在差不多的日子（選到的那天，或現在看的那一週／那個月）
+  const setMode = (next) => {
+    if (next === mode) return
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      /* 存不下就只在這次有效 */
+    }
+    setDir(0)
+    if (next === 'month') {
+      const [yy, mm] = partsOf(selected ?? (weekDays.includes(todayKey) ? todayKey : week))
+      setView({ y: yy, m: mm - 1 })
+    } else {
+      const inMonth = (k) => k.startsWith(`${y}-${pad(m + 1)}`)
+      setWeek(weekStartOf(selected && inMonth(selected) ? selected : inMonth(todayKey) ? todayKey : keyOf(y, m, 1)))
+    }
+    setModeState(next)
+  }
+
+  const visible = mode === 'week' ? weekDays.includes(selected) : selected?.startsWith(`${y}-${pad(m + 1)}`)
+  const selDay = selected && visible ? selected : null
+  const page = mode === 'week' ? week : `${y}-${m}` // 換頁時重新播放滑進來的動畫
+  const slide = dir > 0 ? 'from-right' : dir < 0 ? 'from-left' : ''
+
+  const [, wm1, wd1] = partsOf(weekDays[0])
+  const [, wm2, wd2] = partsOf(weekDays[6])
+  // 週檢視的高度跟「切到月曆時會看到的那個月」一樣，黑色邊線才會對齊
+  const [ry, rm] = partsOf(selected ?? (weekDays.includes(todayKey) ? todayKey : week))
+  const weekRows = Math.ceil((new Date(ry, rm - 1, 1).getDay() + new Date(ry, rm, 0).getDate()) / 7)
 
   return (
     <>
@@ -989,16 +1070,68 @@ export default function History() {
       <header className="h-top">
         <h1 className="sr-only">紀錄</h1>
         <div className="h-month">
-          <button type="button" onClick={() => shiftMonth(-1)} aria-label="上個月">‹</button>
-          <span className="h-month-label">
-            <b>{m + 1}月</b>, {y}
-          </span>
-          <button type="button" onClick={() => shiftMonth(1)} aria-label="下個月">›</button>
+          <button type="button" onClick={() => shift(-1)} aria-label={mode === 'week' ? '上一週' : '上個月'}>‹</button>
+          {mode === 'week' ? (
+            <span className="h-month-label h-week-label">
+              <b>{wm1}/{wd1}</b> – <b>{wm2}/{wd2}</b>
+            </span>
+          ) : (
+            <span className="h-month-label">
+              <b>{m + 1}月</b>, {y}
+            </span>
+          )}
+          <button type="button" onClick={() => shift(1)} aria-label={mode === 'week' ? '下一週' : '下個月'}>›</button>
+        </div>
+        <div className="h-mode" role="radiogroup" aria-label="顯示方式">
+          {[['week', '週'], ['month', '月']].map(([id, label]) => (
+            <button key={id} type="button" role="radio" aria-checked={mode === id} className={mode === id ? 'on' : ''} onClick={() => setMode(id)}>
+              {label}
+            </button>
+          ))}
         </div>
       </header>
 
+      {mode === 'week' ? (
+        /* 週檢視：一天一列，行程直接寫出來，字比較大 */
+        <ul key={page} className={`h-week ${slide}`} {...swipe} style={{ '--rows': weekRows }} aria-label={`${wm1}月${wd1}日到${wm2}月${wd2}日`}>
+          {weekDays.map((k) => {
+            const [ky, km, kd] = partsOf(k)
+            const owners = ownersOf(k)
+            const events = eventsOf(owners).filter(({ e }) => !(e.dose > 1)) // 一天吃好幾次的藥只列一次
+            const hasRecord = owners.some((o) => o.entry?.diary || o.records.length)
+            const wd = new Date(ky, km - 1, kd).getDay()
+            return (
+              <li key={k}>
+                <button
+                  type="button"
+                  className={['h-wrow', hasRecord ? 'has-diary' : '', k === selected ? 'selected' : '', k === todayKey ? 'today' : ''].join(' ')}
+                  onClick={() => pickDay(k)}
+                  aria-pressed={k === selected}
+                >
+                  <span className={`h-wdate ${wd === 0 || wd === 6 ? 'weekend' : ''}`}>
+                    <span className="h-wdate-wd">週{WEEKDAYS[wd]}</span>
+                    <span className="h-wdate-num">{kd}</span>
+                    {(kd === 1 || k === weekDays[0]) && <span className="h-wdate-m">{km}月</span>}
+                  </span>
+                  <span className="h-wbody">
+                    {events.map(({ pet, e }, j) => (
+                      <span key={j} className="h-wevent">
+                        <span aria-hidden="true">{e.icon}</span>
+                        {e.time && <span className="h-event-time">{e.time}</span>}
+                        <span className="h-mark">{pet.name}</span>
+                        <span>{e.title}</span>
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+      <>
       {/* 月曆 */}
-      <div className="h-cal" style={{ '--rows': cells.length / 7 }} role="grid" aria-label={`${y}年${m + 1}月`}>
+      <div key={page} className={`h-cal ${slide}`} {...swipe} style={{ '--rows': cells.length / 7 }} role="grid" aria-label={`${y}年${m + 1}月`}>
         {WEEKDAYS.map((w) => (
           <div key={w} className="h-wd" role="columnheader">{w}</div>
         ))}
@@ -1039,6 +1172,10 @@ export default function History() {
         })}
       </div>
 
+      </>
+      )}
+
+      {/* 圖示說明：週、月都一樣 */}
       <p className="h-legend">
         <span><i className="sw diary" />有紀錄</span>
         <span><i className="sw tag" />有預定事項</span>

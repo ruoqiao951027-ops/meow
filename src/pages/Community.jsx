@@ -375,7 +375,7 @@ function balance(posts) {
   return cols
 }
 
-// ---------- 搜尋標籤：列出標籤庫全部的標籤，有照片的排在前面 ----------
+// ---------- 搜尋標籤：依輸入的關鍵字列出相關標籤，有照片的排在前面 ----------
 function TagSearch({ posts, onTag, onClose }) {
   const [query, setQuery] = useState('')
   const count = useMemo(() => {
@@ -385,8 +385,9 @@ function TagSearch({ posts, onTag, onClose }) {
   }, [posts])
   const q = query.replace(/^[#＃\s]+/, '').trim().toLowerCase()
   const hit = (t) => t.toLowerCase().includes(q)
-  const used = [...count.keys()].filter(hit).sort((a, b) => count.get(b) - count.get(a)) // 篇數多的在前
-  const rest = TAG_DB.filter((t) => !count.has(t) && hit(t))
+  // 還沒打字時不列出標籤，打了關鍵字才顯示相關的
+  const used = q ? [...count.keys()].filter(hit).sort((a, b) => count.get(b) - count.get(a)) : [] // 篇數多的在前
+  const rest = q ? TAG_DB.filter((t) => !count.has(t) && hit(t)) : []
   const chip = (t) => (
     <button key={t} type="button" className={`cm-chip ${count.has(t) ? 'has' : ''}`} onClick={() => onTag(t)}>
       {t}
@@ -406,8 +407,10 @@ function TagSearch({ posts, onTag, onClose }) {
           placeholder="搜尋標籤，例如：柴犬"
           aria-label="搜尋標籤"
           autoComplete="off"
+          autoFocus
         />
       </div>
+      {!q && <p className="cm-empty">輸入關鍵字，就會列出相關的標籤</p>}
       {used.length > 0 && (
         <section>
           <h2 className="cm-find-title">有照片的標籤</h2>
@@ -420,7 +423,7 @@ function TagSearch({ posts, onTag, onClose }) {
           <div className="cm-chips">{rest.map(chip)}</div>
         </section>
       )}
-      {!used.length && !rest.length && <p className="cm-empty" role="status">找不到「{q}」相關的標籤，換個關鍵字試試看</p>}
+      {q && !used.length && !rest.length && <p className="cm-empty" role="status">找不到「{q}」相關的標籤，換個關鍵字試試看</p>}
     </Sheet>
   )
 }
